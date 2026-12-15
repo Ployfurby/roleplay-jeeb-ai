@@ -992,10 +992,11 @@ function renderRich(box, text, stk){
     const re = /\*([^*]+)\*/g; let last = 0, m;
     let prevCls = '', prevTxt = '';
     const add = (cls, x) => { if(!x) return; if(!x.trim()) { const e0 = document.createElement('span'); e0.className = cls; e0.textContent = x; body.appendChild(e0); return; } if(prevCls && prevCls !== cls){ const hasNl = /\n\s*$/.test(prevTxt) || /^\s*\n/.test(x); if(!hasNl){ x = '\n\n' + x.replace(/^[ \t]+/, ''); prevTxt = prevTxt.replace(/[ \t]+$/, ''); } } const e = document.createElement('span'); e.className = cls; e.textContent = x; body.appendChild(e); prevCls = cls; prevTxt = x; };
-    while((m = re.exec(txt))){ add('say', txt.slice(last, m.index)); add('nar', m[1]); last = re.lastIndex; }
+    const addNar = (x) => { x.split(/([“][^”]*[”]|["][^"\n]*["])/).forEach((part, k) => { if(!part) return; add(k % 2 ? 'say' : 'nar', part); }); };
+    while((m = re.exec(txt))){ add('say', txt.slice(last, m.index)); addNar(m[1]); last = re.lastIndex; }
     if(last < txt.length){
       const rest = txt.slice(last), open = rest.indexOf('*');
-      if(open >= 0){ add('say', rest.slice(0, open)); add('nar', rest.slice(open+1)); } else add('say', rest);
+      if(open >= 0){ add('say', rest.slice(0, open)); addNar(rest.slice(open+1)); } else add('say', rest);
     }
     return body;
   };
