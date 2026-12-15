@@ -1238,7 +1238,7 @@ function buildInput(upto){
   if(last.role === 'user' && rem.trim()) last.content += '\n\n(ooc: ' + S(rem).trim() + ')';
   return out;
 }
-const AI_PROV = { openai:{ name:'OpenAI', base:'https://api.openai.com/v1' }, openrouter:{ name:'OpenRouter', base:'https://openrouter.ai/api/v1' }, gemini:{ name:'Gemini', base:'https://generativelanguage.googleapis.com/v1beta/openai', model:'gemini-3.5-flash' }, custom:{ name:'อื่นๆ (รูปแบบเดียวกับ OpenAI)', base:'' } };
+const AI_PROV = { openai:{ name:'OpenAI', base:'https://api.openai.com/v1' }, openrouter:{ name:'OpenRouter', base:'https://openrouter.ai/api/v1' }, grok:{ name:'Grok', base:'https://api.x.ai/v1', model:'grok-4.7' }, gemini:{ name:'Gemini', base:'https://generativelanguage.googleapis.com/v1beta/openai', model:'gemini-3.5-flash' }, custom:{ name:'อื่นๆ (รูปแบบเดียวกับ OpenAI)', base:'' } };
 function aiDefProv(){ try{ return (window.claude && typeof window.claude.use === 'function') ? 'claude' : 'gemini'; }catch(e){ return 'claude'; } }
 function aiCfg(){ const dp = aiDefProv(); try{ const raw = localStorage.getItem('rp-ai'); const c = JSON.parse(raw || '{}'); const prov = (c.prov === 'claude' || AI_PROV[c.prov]) ? c.prov : dp; let model = String(c.model || ''); if(!model && AI_PROV[prov] && AI_PROV[prov].model) model = AI_PROV[prov].model; return { prov, key:String(c.key || ''), model, base:String(c.base || '') }; }catch(e){ return { prov:dp, key:'', model:(AI_PROV[dp] && AI_PROV[dp].model) || '', base:'' }; } }
 function aiCfgSave(c){ try{ localStorage.setItem('rp-ai', JSON.stringify(c)); }catch(e){} }
@@ -1759,7 +1759,7 @@ function openAiSet(){
   const ext = mk('div','bgbody'); box.appendChild(ext);
   const note = mk('small', null, ''); const res = mk('small', null, ''); res.setAttribute('role','status');
   const draw = () => {
-    seg.textContent = ''; [['claude','Claude'],['openai','OpenAI'],['openrouter','OpenRouter'],['gemini','Gemini'],['custom','อื่นๆ']].forEach(([k,l]) => { const b = mk('button', null, l); b.type = 'button'; b.setAttribute('aria-pressed', cur.prov === k ? 'true':'false'); b.addEventListener('click', () => { cur.prov = k; if(AI_PROV[k] && AI_PROV[k].model && !cur.model.trim()) cur.model = AI_PROV[k].model; draw(); }); seg.appendChild(b); });
+    seg.textContent = ''; [['claude','Claude'],['openai','OpenAI'],['openrouter','OpenRouter'],['gemini','Gemini'],['grok','Grok'],['custom','อื่นๆ']].forEach(([k,l]) => { const b = mk('button', null, l); b.type = 'button'; b.setAttribute('aria-pressed', cur.prov === k ? 'true':'false'); b.addEventListener('click', () => { cur.prov = k; if(AI_PROV[k] && AI_PROV[k].model){ const defs = Object.values(AI_PROV).map(v => v.model).filter(Boolean); if(!cur.model.trim() || defs.includes(cur.model.trim())) cur.model = AI_PROV[k].model; } draw(); }); seg.appendChild(b); });
     ext.textContent = '';
     if(cur.prov === 'claude'){ ext.appendChild(mk('small', null, 'ใช้ Claude ผ่านหน้านี้ ไม่ต้องใส่ key (ใช้ได้เมื่อเปิดแอปในหน้า Claude เท่านั้น)')); return; }
     const mkIn = (label, key, ph, type) => { const f = mk('div','field'); const lb = mk('label', null, label); const el = mk('input'); el.type = type || 'text'; el.value = cur[key] || ''; el.placeholder = ph || ''; el.autocomplete = 'off'; el.spellcheck = false; el.id = 'ai-' + key; lb.htmlFor = el.id; el.addEventListener('input', () => { cur[key] = el.value; }); f.append(lb, el); ext.appendChild(f); };
