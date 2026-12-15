@@ -175,7 +175,6 @@ body.wide .exitwide{display:block}
 .send.stop{background:var(--danger);color:#fff}
 </style>
 <footer class="composer">
-  <label for="input" class="hint">บทของคุณ ใช้ *ดอกจัน* ครอบการกระทำ และ “เครื่องหมายคำพูด” ครอบบทพูด</label>
   <button type="button" class="notechip" id="noteChip" hidden></button>
   <div class="tools"><button type="button" id="tAct" aria-label="ครอบการกระทำด้วยดอกจัน">* *</button><button type="button" id="tSay" aria-label="ครอบบทพูดด้วยเครื่องหมายคำพูด">“ ”</button><button type="button" id="tSkip" aria-label="ไปต่อ ให้เรื่องดำเนินต่อ"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="5 6 11 12 5 18"/><polyline points="12 6 18 12 12 18"/></svg><span>ไปต่อ</span></button><button type="button" id="tSug" aria-haspopup="dialog" aria-label="แนะนำบท ให้เอไอเสนอบทตอบของผู้เล่น"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span>แนะนำบท</span></button><span class="sp"></span><button type="button" id="tWide" aria-label="ขยายช่องพิมพ์และเปิดตัวช่วยเขียนบทต่อ" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 9 4 4 9 4"/><polyline points="20 9 20 4 15 4"/><polyline points="4 15 4 20 9 20"/><polyline points="20 15 20 20 15 20"/></svg><span id="tWideL">ขยาย</span></button></div>
   <section class="aihelp" id="aiHelp" hidden aria-label="ให้เอไอช่วยเขียนบทต่อ">
@@ -185,7 +184,7 @@ body.wide .exitwide{display:block}
     <div class="arow"><button type="button" class="pbtn" id="aiGo">ให้เอไอเขียน</button><button type="button" class="gbtn" id="aiUndo" hidden>ย้อนกลับ</button><span class="hint" id="aiState"></span></div>
     <small class="note">เอไอเขียนเฉพาะบทของผู้เล่นเท่านั้น (การกระทำ คำพูด ความคิด) ไม่เขียนแทนตัวละครอีกฝ่าย ผลจะลงในช่องข้อความด้านล่าง ถ้ามีข้อความอยู่แล้วเอไอจะปรับต่อจากร่างนั้น แก้ได้ก่อนกดส่ง</small>
   </section>
-  <textarea id="input" placeholder="เช่น *พลอยหยุดตรงหน้าประตู ยกมือขึ้นเคารพ* “รายงานตัวค่ะ”"></textarea>
+  <textarea id="input" aria-label="บทของคุณ" placeholder="เช่น *พลอยหยุดตรงหน้าประตู ยกมือขึ้นเคารพ* “รายงานตัวค่ะ”"></textarea>
   <div class="crow"><span class="hint" id="status">Ctrl + Enter เพื่อส่ง</span><button class="pbtn send" id="btnSend" type="button">ส่ง</button></div>
 </footer>
 </div>
