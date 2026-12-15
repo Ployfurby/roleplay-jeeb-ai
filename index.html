@@ -29,6 +29,7 @@ img{max-width:100%}
 .srow{display:flex;gap:8px;flex-wrap:wrap}
 </style>
 <style id="rgCss">.rgsheet textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--field);color:inherit;border-radius:12px;padding:10px 12px;font:inherit;resize:vertical}.rgsheet .seg button{text-align:left}</style>
+<style id="setCss">.setcat{font-weight:700;color:var(--accent);font-size:14px;margin:14px 0 -2px}.sect + .setcat{margin-top:8px}.bkbox{margin-top:0 !important}#cl .grp{border:1px solid var(--line);border-radius:14px;overflow:hidden}#cl .bsbody>*{flex-shrink:0}</style>
 </head>
 <body>
 <div class="app" id="app">
@@ -321,7 +322,13 @@ body.wide .exitwide{display:block}
     <div class="srow"><button class="pbtn" id="clNewLevi" type="button">+ แชทใหม่ (รีไวล์)</button><button class="gbtn" id="clNewBlank" type="button">+ แชทใหม่ (ตัวละครเปล่า)</button></div>
     <p class="note">แต่ละแชทแยกกันทั้งหมด: ข้อมูลตัวละคร ข้อความ สรุปเรื่อง ค่าความสัมพันธ์ และรูป เก็บในเบราว์เซอร์เครื่องนี้</p>
     <div id="clList" style="display:flex;flex-direction:column;gap:10px"></div>
-    <div class="bkbox"><h3>สำรองข้อมูล</h3><p class="note">ดาวน์โหลดแชท การ์ด และรูปทั้งหมดเป็นไฟล์เดียว เก็บไว้เผื่อล้างเบราว์เซอร์หรือย้ายไปเครื่องอื่น ไม่รวม API key ของโมเดลเอไอ</p><div class="srow"><button class="pbtn" id="bkOut" type="button">สำรองข้อมูล</button><button class="gbtn" id="bkIn" type="button">นำเข้าข้อมูล</button></div><small id="bkMsg" role="status"></small></div>
+    <div class="sect">ตั้งค่า</div>
+    <div class="setcat">เอไอ (ใช้กับทุกแชท)</div>
+    <div class="grp" id="clAi"></div>
+    <div class="setcat">หน้าตา (ใช้กับทุกแชท)</div>
+    <div class="grp" id="clLook"></div>
+    <div class="setcat">ข้อมูล</div>
+    <div class="bkbox"><h3>สำรองและนำเข้าข้อมูล</h3><p class="note">ดาวน์โหลดแชท การ์ด และรูปทั้งหมดเป็นไฟล์เดียว เก็บไว้เผื่อล้างเบราว์เซอร์หรือย้ายไปเครื่องอื่น ไม่รวม API key ของโมเดลเอไอ</p><div class="srow"><button class="pbtn" id="bkOut" type="button">สำรองข้อมูล</button><button class="gbtn" id="bkIn" type="button">นำเข้าข้อมูล</button></div><small id="bkMsg" role="status"></small></div>
     <input type="file" id="bkFile" accept="application/json,.json" hidden>
   </div>
 </div>
@@ -1071,16 +1078,8 @@ function mkInlineStk(name){
 }
 let bgOpen = false;
 function bgSection(c){
-  c.appendChild(mk('div','sect','หน้าตา'));
+  c.appendChild(mk('div','sect','พื้นหลังแชทนี้'));
   const g = mk('div','grp'); c.appendChild(g);
-  const tr = mk('div','crow2 static'); tr.append(mk('span','ico','🎨'), mk('span','lbl','โหมดสี')); g.appendChild(tr);
-  const seg = mk('div','thseg'); seg.setAttribute('role','group'); seg.setAttribute('aria-label','โหมดสี');
-  [['light','สว่าง'],['dark','มืด'],['auto','ตามเครื่อง']].forEach(([k,l]) => { const b = mk('button',null,l); b.type = 'button'; b.setAttribute('aria-pressed', themePref() === k ? 'true' : 'false'); b.addEventListener('click', () => { try{ localStorage.setItem('rp-theme', k); }catch(e){} applyTheme(); drawChatSet(); }); seg.appendChild(b); });
-  const sw = mk('div','segwrap'); sw.appendChild(seg); g.appendChild(sw);
-  { const fr = mk('div','crow2 static'); fr.append(mk('span','ico','🔠'), mk('span','lbl','ขนาดตัวอักษรข้อความ')); g.appendChild(fr);
-    const bx = mk('div','fsrow'); const mn = mk('button', null, 'A−'), pl = mk('button', null, 'A+'), vv = mk('span','fsv', FS_STEPS[fsIdx()][1]); mn.type = pl.type = 'button'; mn.setAttribute('aria-label','ลดขนาดตัวอักษร'); pl.setAttribute('aria-label','เพิ่มขนาดตัวอักษร');
-    mn.addEventListener('click', () => { vv.textContent = FS_STEPS[setFs(fsIdx() - 1)][1]; }); pl.addEventListener('click', () => { vv.textContent = FS_STEPS[setFs(fsIdx() + 1)][1]; });
-    bx.append(mn, vv, pl); g.appendChild(bx); }
   const rb = row(g, '🖼️', 'พื้นหลังแชทนี้', openBg); rb.insertBefore(bgMock(true), rb.querySelector('.chev'));
 }
 function bgPanel(pp, redraw, live){
@@ -1663,7 +1662,26 @@ async function delChat(id){
   writeIdx(); drawList();
 }
 let renaming = '';
+function drawListLook(){
+  const g = $('clLook'); if(!g) return; g.textContent = '';
+  const tr = mk('div','crow2 static'); tr.append(mk('span','ico','🎨'), mk('span','lbl','โหมดสี')); g.appendChild(tr);
+  const seg = mk('div','thseg'); seg.setAttribute('role','group'); seg.setAttribute('aria-label','โหมดสี');
+  [['light','สว่าง'],['dark','มืด'],['auto','ตามเครื่อง']].forEach(([k,l]) => { const b = mk('button',null,l); b.type = 'button'; b.setAttribute('aria-pressed', themePref() === k ? 'true' : 'false'); b.addEventListener('click', () => { try{ localStorage.setItem('rp-theme', k); }catch(e){} applyTheme(); drawListAi(); }); seg.appendChild(b); });
+  const sw = mk('div','segwrap'); sw.appendChild(seg); g.appendChild(sw);
+  { const fr = mk('div','crow2 static'); fr.append(mk('span','ico','🔠'), mk('span','lbl','ขนาดตัวอักษรข้อความ')); g.appendChild(fr);
+    const bx = mk('div','fsrow'); const mn = mk('button', null, 'A−'), pl = mk('button', null, 'A+'), vv = mk('span','fsv', FS_STEPS[fsIdx()][1]); mn.type = pl.type = 'button'; mn.setAttribute('aria-label','ลดขนาดตัวอักษร'); pl.setAttribute('aria-label','เพิ่มขนาดตัวอักษร');
+    mn.addEventListener('click', () => { vv.textContent = FS_STEPS[setFs(fsIdx() - 1)][1]; }); pl.addEventListener('click', () => { vv.textContent = FS_STEPS[setFs(fsIdx() + 1)][1]; });
+    bx.append(mn, vv, pl); g.appendChild(bx); }
+  vecify(g);
+}
+function drawListAi(){
+  drawListLook();
+  const g = $('clAi'); if(!g) return; g.textContent = '';
+  const c = aiCfg(); const r = row(g, '⚙️', 'โมเดลเอไอ', openAiSet);
+  r.querySelector('.chev').textContent = aiLabel() + (c.prov !== 'claude' && c.key ? ' · ตั้งค่าแล้ว' : (c.prov === 'claude' ? '' : ' · ยังไม่ใส่ key')) + ' ›'; vecify(g);
+}
 function drawList(){
+  drawListAi();
   const box = $('clList'); box.textContent = ''; const q = $('clQ').value.trim().toLowerCase();
   const list = chats.slice().sort((a,b) => b.updated - a.updated);
   let shown = 0;
@@ -1781,7 +1799,6 @@ function drawChatSet(){
   const uwBox = mk('div','field uwbox'); uwBox.hidden = true;
   const ta = mk('textarea'); ta.rows = 3; ta.value = s.unwanted; ta.placeholder = 'คั่นด้วยจุลภาค เช่น กัปตัน, เจ้า, ข้า'; ta.setAttribute('aria-label','คำที่ไม่ต้องการ'); ta.addEventListener('input', () => { s.unwanted = ta.value; save(); });
   uwBox.append(ta, mk('small', null, 'บอทจะถูกสั่งไม่ให้ใช้คำเหล่านี้')); g2.appendChild(uwBox);
-  const mr = row(g2, '⚙️', 'โมเดลเอไอ', openAiSet); mr.querySelector('.chev').textContent = aiLabel() + ' ›';
   toggleRow(g2, '🌐', 'ระบบป้องกันภาษาปน', 'langGuard', null, 'สั่งให้บอทตอบภาษาไทยล้วน');
   toggleRow(g2, '🎮', 'โหมดผู้คุมเกม', 'gmMode', null, 'บอทเล่าเรื่องและคุมตัวละครอื่นทุกตัว เหมือนเกมจีบ');
   bgSection(c);
@@ -1817,7 +1834,7 @@ function openAiSet(){
   const sv = mk('button','gbtn','บันทึก'); sv.type = 'button'; sv.addEventListener('click', () => { aiCfgSave(cur); closeAi(); });
   box.appendChild(sv); vecify(box); $('veilAi').classList.add('on');
 }
-function closeAi(){ $('veilAi').classList.remove('on'); if($('cs').classList.contains('on')) drawChatSet(); }
+function closeAi(){ $('veilAi').classList.remove('on'); if($('cs').classList.contains('on')) drawChatSet(); drawListAi(); }
 $('aiX').addEventListener('click', closeAi); $('veilAi').addEventListener('click', (e) => { if(e.target === $('veilAi')) closeAi(); });
 /* ---------- สำรอง / นำเข้าข้อมูล ---------- */
 function blobToDataUrl(b){ return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); }); }
@@ -2353,7 +2370,7 @@ function closeSug(){ if(sugCtrl) sugCtrl.abort(); $('veilSug').classList.remove(
 $('tSug').addEventListener('click', openSug); $('sugX').addEventListener('click', closeSug); $('sugGo').addEventListener('click', sugGen);
 $('veilSug').addEventListener('click', (e) => { if(e.target === $('veilSug')) closeSug(); });
 document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && $('veilSug').classList.contains('on')) closeSug(); });
-$('btnTheme').addEventListener('click', () => { try{ localStorage.setItem('rp-theme', isDark() ? 'light' : 'dark'); }catch(e){} applyTheme(); if($('cs').classList.contains('on')) drawChatSet(); });
+$('btnTheme').addEventListener('click', () => { try{ localStorage.setItem('rp-theme', isDark() ? 'light' : 'dark'); }catch(e){} applyTheme(); if($('cs').classList.contains('on')) drawChatSet(); drawListAi(); });
 applyTheme();
 render();
 showHome();
