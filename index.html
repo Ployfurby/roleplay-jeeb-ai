@@ -30,6 +30,11 @@ img{max-width:100%}
 </style>
 <style id="rgCss">.rgsheet textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--field);color:inherit;border-radius:12px;padding:10px 12px;font:inherit;resize:vertical}.rgsheet .seg button{text-align:left}</style>
 <style id="setCss">.setcat{font-weight:700;color:var(--accent);font-size:14px;margin:14px 0 -2px}.sect + .setcat{margin-top:8px}.bkbox{margin-top:0 !important}#cl .grp,#st .grp{border:1px solid var(--line);border-radius:14px;overflow:hidden}#cl .bsbody>*,#st .bsbody>*{flex-shrink:0}#st .bsbody{display:flex;flex-direction:column;gap:10px}</style>
+<style id="cexpfix">
+body.cexp .composer #input{min-height:30vh !important;min-height:30dvh !important;max-height:44vh !important;max-height:44dvh !important}
+body.cexp .composer .aihelp textarea{height:44px !important;min-height:44px !important;max-height:12vh !important}
+body.cexp .composer .aihelp{gap:6px !important;padding:8px 12px !important}
+</style>
 </head>
 <body>
 <div class="app" id="app">
@@ -1951,7 +1956,7 @@ async function aiWrite(){
     let acc = '';
     const res = await sample(aiPrompt(guide, draft), { signal:my.signal, cache:false, onText: ({ text }) => { acc = text; input.value = aiClean(text); } });
     const t = aiClean((res && res.text) || acc); if(!t) throw { message:'ไม่ได้ข้อความกลับมา' };
-    input.value = t; st.textContent = 'เสร็จแล้ว แก้ไขได้ก่อนกดส่ง';
+    input.value = t; st.textContent = 'เสร็จแล้ว แก้ไขได้ก่อนกดส่ง'; $('aiHelp').hidden = true; input.focus(); input.scrollTop = 0;
   }catch(e){
     if(e && e.name === 'AbortError'){ st.textContent = 'หยุดแล้ว'; }
     else { st.textContent = extractError(e).replace('กดรีเจนอีกครั้ง', 'ลองอีกครั้ง').replace('ลองกดรีเจนอีกครั้ง', 'ลองอีกครั้ง'); input.value = aiPrev; }
