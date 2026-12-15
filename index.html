@@ -1238,7 +1238,7 @@ function buildInput(upto){
   if(last.role === 'user' && rem.trim()) last.content += '\n\n(ooc: ' + S(rem).trim() + ')';
   return out;
 }
-const AI_PROV = { openai:{ name:'OpenAI', base:'https://api.openai.com/v1' }, openrouter:{ name:'OpenRouter', base:'https://openrouter.ai/api/v1' }, gemini:{ name:'Gemini', base:'https://generativelanguage.googleapis.com/v1beta/openai', model:'gemini-2.5-flash' }, custom:{ name:'อื่นๆ (รูปแบบเดียวกับ OpenAI)', base:'' } };
+const AI_PROV = { openai:{ name:'OpenAI', base:'https://api.openai.com/v1' }, openrouter:{ name:'OpenRouter', base:'https://openrouter.ai/api/v1' }, gemini:{ name:'Gemini', base:'https://generativelanguage.googleapis.com/v1beta/openai', model:'gemini-3.5-flash' }, custom:{ name:'อื่นๆ (รูปแบบเดียวกับ OpenAI)', base:'' } };
 function aiDefProv(){ try{ return (window.claude && typeof window.claude.use === 'function') ? 'claude' : 'gemini'; }catch(e){ return 'claude'; } }
 function aiCfg(){ const dp = aiDefProv(); try{ const raw = localStorage.getItem('rp-ai'); const c = JSON.parse(raw || '{}'); const prov = (c.prov === 'claude' || AI_PROV[c.prov]) ? c.prov : dp; let model = String(c.model || ''); if(!model && AI_PROV[prov] && AI_PROV[prov].model) model = AI_PROV[prov].model; return { prov, key:String(c.key || ''), model, base:String(c.base || '') }; }catch(e){ return { prov:dp, key:'', model:(AI_PROV[dp] && AI_PROV[dp].model) || '', base:'' }; } }
 function aiCfgSave(c){ try{ localStorage.setItem('rp-ai', JSON.stringify(c)); }catch(e){} }
