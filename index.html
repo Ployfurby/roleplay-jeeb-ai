@@ -1250,11 +1250,17 @@ function makeExt(c){
     if(!c.key.trim() || !c.model.trim() || !aiBase(c)) throw { code:'ext', message:'ยังกรอก API key หรือชื่อโมเดลไม่ครบ (ตั้งค่าห้องแชท > โมเดลเอไอ)' };
     const messages = typeof input === 'string' ? [{ role:'user', content:input }] : input.map(m => ({ role:m.role, content:String(m.content) }));
     let resp;
-    try{
-      resp = await fetch(aiBase(c) + '/chat/completions', { method:'POST', signal:o.signal, headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + c.key.trim() }, body:JSON.stringify(Object.assign({ model:c.model.trim(), messages, stream:true }, c.prov === 'gemini' ? { reasoning_effort:'low' } : {})) });
-    }catch(e){
-      if(e && e.name === 'AbortError') throw e;
-      throw { code:'ext', message:'ติดต่อเซิร์ฟเวอร์ไม่ได้ อาจไม่มีเน็ต หรือหน้านี้ถูกจำกัดไม่ให้เรียกเว็บภายนอก (ในหน้า Claude มักเรียกไม่ได้ ให้เปิดจากไฟล์ HTML ข้างนอก)' };
+    const reqBody = JSON.stringify(Object.assign({ model:c.model.trim(), messages, stream:true }, c.prov === 'gemini' ? { reasoning_effort:'low' } : {}));
+    const wait = ms => new Promise((ok, no) => { const t = setTimeout(ok, ms); if(o.signal){ o.signal.addEventListener('abort', () => { clearTimeout(t); no({ name:'AbortError' }); }, { once:true }); } });
+    for(let tryN = 0; ; tryN++){
+      try{
+        resp = await fetch(aiBase(c) + '/chat/completions', { method:'POST', signal:o.signal, headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + c.key.trim() }, body:reqBody });
+      }catch(e){
+        if(e && e.name === 'AbortError') throw e;
+        throw { code:'ext', message:'ติดต่อเซิร์ฟเวอร์ไม่ได้ อาจไม่มีเน็ต หรือหน้านี้ถูกจำกัดไม่ให้เรียกเว็บภายนอก (ในหน้า Claude มักเรียกไม่ได้ ให้เปิดจากไฟล์ HTML ข้างนอก)' };
+      }
+      if((resp.status === 503 || resp.status === 429 || resp.status === 500) && tryN < 2){ await wait(2500 * (tryN + 1)); continue; }
+      break;
     }
     if(!resp.ok){ let m = 'HTTP ' + resp.status; try{ const raw = await resp.text(); let j = null; try{ j = JSON.parse(raw); }catch(e){} const er = Array.isArray(j) ? (j[0] && j[0].error) : (j && j.error); if(er && er.message) m += ' ' + String(er.message).slice(0, 300); else if(raw) m += ' ' + raw.slice(0, 200); }catch(e){} if(resp.status === 400) m += ' (400: มักเป็น API key ไม่ถูกต้อง หรือชื่อโมเดล/คำขอไม่รองรับ)'; if(resp.status === 401) m += ' (API key ไม่ถูกต้อง)'; throw { code:'ext', message:m }; }
     const rd = resp.body.getReader(), dec = new TextDecoder(); let buf = '', acc = '', fin = '';
