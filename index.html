@@ -1251,7 +1251,7 @@ function makeExt(c){
     const messages = typeof input === 'string' ? [{ role:'user', content:input }] : input.map(m => ({ role:m.role, content:String(m.content) }));
     let resp;
     try{
-      resp = await fetch(aiBase(c) + '/chat/completions', { method:'POST', signal:o.signal, headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + c.key.trim() }, body:JSON.stringify({ model:c.model.trim(), messages, stream:true }) });
+      resp = await fetch(aiBase(c) + '/chat/completions', { method:'POST', signal:o.signal, headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + c.key.trim() }, body:JSON.stringify(Object.assign({ model:c.model.trim(), messages, stream:true }, c.prov === 'gemini' ? { reasoning_effort:'low' } : {})) });
     }catch(e){
       if(e && e.name === 'AbortError') throw e;
       throw { code:'ext', message:'ติดต่อเซิร์ฟเวอร์ไม่ได้ อาจไม่มีเน็ต หรือหน้านี้ถูกจำกัดไม่ให้เรียกเว็บภายนอก (ในหน้า Claude มักเรียกไม่ได้ ให้เปิดจากไฟล์ HTML ข้างนอก)' };
@@ -1762,10 +1762,10 @@ function openAiSet(){
     mkIn('ชื่อโมเดล', 'model', 'พิมพ์ชื่อโมเดลตามที่ผู้ให้บริการระบุ');
     const tb = mk('button','gbtn','ทดสอบการเชื่อมต่อ'); tb.type = 'button';
     tb.addEventListener('click', async () => {
-      res.textContent = 'กำลังทดสอบ...'; tb.disabled = true;
-      try{ const fn = makeExt({ ...cur }); const r = await fn('ตอบสั้นๆ ว่า พร้อม', {}); res.textContent = r.text ? 'เชื่อมต่อสำเร็จ: ' + r.text.slice(0, 60) : 'เชื่อมต่อได้ แต่ไม่ได้ข้อความกลับมา'; }
-      catch(e){ res.textContent = extractError(e) || 'ไม่สำเร็จ'; }
-      tb.disabled = false;
+      res.textContent = 'กำลังทดสอบ... (ถ้านานเกิน 30 วินาที จะหยุดให้เอง)'; tb.disabled = true; const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 30000);
+      try{ const fn = makeExt({ ...cur }); const r = await fn('ตอบสั้นๆ ว่า พร้อม', { signal:ctl.signal }); res.textContent = r.text ? 'เชื่อมต่อสำเร็จ: ' + r.text.slice(0, 60) : 'เชื่อมต่อได้ แต่ไม่ได้ข้อความกลับมา'; }
+      catch(e){ res.textContent = (e && e.name === 'AbortError') ? 'ใช้เวลานานเกิน 30 วินาที จึงหยุดทดสอบ (เซิร์ฟเวอร์อาจกำลังคิวยาว ลองรุ่นที่เล็กกว่า เช่น gemini-3.1-flash-lite)' : (extractError(e) || 'ไม่สำเร็จ'); }
+      clearTimeout(tm); tb.disabled = false;
     });
     ext.append(tb, res, mk('small', null, 'API key เก็บเฉพาะในเบราว์เซอร์เครื่องนี้ ไม่ถูกส่งไปที่อื่นนอกจากผู้ให้บริการที่เลือก ไม่รวมในข้อมูลแชท ตั้งวงเงินใช้จ่ายไว้ที่ผู้ให้บริการด้วย'), mk('small', null, 'ข้อความทั้งหมด (การ์ดตัวละคร โน๊ต แชท) จะถูกส่งให้ผู้ให้บริการที่เลือก คำสั่งในแอปเขียนไว้สำหรับ Claude โมเดลอื่นอาจตอบรูปแบบต่าง ออกจากป้ายอารมณ์และค่าความสัมพันธ์ได้'));
   };
