@@ -1256,7 +1256,7 @@ function makeExt(c){
       if(e && e.name === 'AbortError') throw e;
       throw { code:'ext', message:'ติดต่อเซิร์ฟเวอร์ไม่ได้ อาจไม่มีเน็ต หรือหน้านี้ถูกจำกัดไม่ให้เรียกเว็บภายนอก (ในหน้า Claude มักเรียกไม่ได้ ให้เปิดจากไฟล์ HTML ข้างนอก)' };
     }
-    if(!resp.ok){ let m = 'HTTP ' + resp.status; try{ const j = await resp.json(); if(j && j.error && j.error.message) m += ' ' + j.error.message; }catch(e){} if(resp.status === 401) m += ' (API key ไม่ถูกต้อง)'; throw { code:'ext', message:m }; }
+    if(!resp.ok){ let m = 'HTTP ' + resp.status; try{ const raw = await resp.text(); let j = null; try{ j = JSON.parse(raw); }catch(e){} const er = Array.isArray(j) ? (j[0] && j[0].error) : (j && j.error); if(er && er.message) m += ' ' + String(er.message).slice(0, 300); else if(raw) m += ' ' + raw.slice(0, 200); }catch(e){} if(resp.status === 400) m += ' (400: มักเป็น API key ไม่ถูกต้อง หรือชื่อโมเดล/คำขอไม่รองรับ)'; if(resp.status === 401) m += ' (API key ไม่ถูกต้อง)'; throw { code:'ext', message:m }; }
     const rd = resp.body.getReader(), dec = new TextDecoder(); let buf = '', acc = '', fin = '';
     for(;;){
       const { done, value } = await rd.read(); if(done) break;
