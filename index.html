@@ -1651,7 +1651,7 @@ function send(){
   const text = input.value.trim(); if(!text) return;
   state.msgs.push({ role:'user', text }); const dk = dayKey(Date.now()); if(!state.days.includes(dk)) state.days.push(dk);
   const bot = { role:'assistant', alts:[''], idx:0, meta:[] };
-  state.msgs.push(bot); input.value = ''; editing.clear(); save(); collapseComposer(); if(window.matchMedia && matchMedia('(pointer:coarse)').matches) input.blur(); run(bot);
+  state.msgs.push(bot); input.value = ''; { const g = $('aiGuide'), gs = $('aiState'); if(g) g.value = ''; if(gs) gs.textContent = ''; } editing.clear(); save(); collapseComposer(); if(window.matchMedia && matchMedia('(pointer:coarse)').matches) input.blur(); run(bot);
 }
 async function skipOn(){
   if(busy) return;
@@ -2069,7 +2069,7 @@ async function aiWrite(){
     let acc = '';
     const res = await sample(aiPrompt(guide, draft), { signal:my.signal, cache:false, onText: ({ text }) => { acc = text; input.value = aiClean(text); } });
     const t = aiClean((res && res.text) || acc); if(!t) throw { message:'ไม่ได้ข้อความกลับมา' };
-    input.value = t; st.textContent = 'เสร็จแล้ว แก้ไขได้ก่อนกดส่ง'; $('aiHelp').hidden = true; input.focus(); input.scrollTop = 0;
+    input.value = t; st.textContent = ''; $('aiHelp').hidden = true; input.focus(); input.scrollTop = 0;
   }catch(e){
     if(e && e.name === 'AbortError'){ st.textContent = 'หยุดแล้ว'; }
     else { st.textContent = extractError(e).replace('กดรีเจนอีกครั้ง', 'ลองอีกครั้ง').replace('ลองกดรีเจนอีกครั้ง', 'ลองอีกครั้ง'); input.value = aiPrev; }
