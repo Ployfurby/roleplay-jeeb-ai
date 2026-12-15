@@ -78,6 +78,57 @@ body.cexp .composer #input{min-height:34vh !important;min-height:34dvh !importan
   <div class="meter"><span class="mi rom"><span class="vi"><svg class="f" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.6c0 5.7-7.5 10.3-7.5 10.3z"/></svg></span></span><div class="mc"><div class="ml"><span>โรแมนติก <b id="rLv"></b></span><span id="rNum"></span></div><div class="bar"><i id="rBar"></i></div></div></div>
   <div class="meter"><span class="mi clo"><span class="vi"><svg viewBox="0 0 24 24" class="f" aria-hidden="true"><ellipse cx="6.5" cy="10" rx="2" ry="2.6"/><ellipse cx="10.5" cy="6" rx="2" ry="2.6"/><ellipse cx="15.5" cy="6" rx="2" ry="2.6"/><ellipse cx="19.5" cy="10" rx="2" ry="2.6"/><path d="M12.5 11c-3 0-6 3-6 5.5 0 2 1.8 2.4 3.7 1.9 1.4-.4 2.8-.4 4.2 0 1.9.5 3.7.1 3.7-1.9 0-2.5-3-5.5-5.6-5.5z"/></svg></span></span><div class="mc"><div class="ml"><span>สนิท <b id="cLv"></b></span><span id="cNum"></span></div><div class="bar"><i id="cBar"></i></div></div></div>
 </section>
+<section class="stat" id="stStrip" aria-label="สถานะ">
+  <div class="stfull" id="stFull">
+    <button class="stchip" id="stChar" type="button" aria-label="แก้สภาพตัวละคร"><span class="vi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></svg></span><span class="stt" id="stCharT"></span></button>
+    <button class="stchip" id="stRel" type="button" aria-label="แก้สถานะความสัมพันธ์"><span class="vi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.6"/><circle cx="15" cy="12" r="5.6"/></svg></span><span class="stt" id="stRelT"></span></button>
+    <button class="sthide" id="stHide" type="button" aria-label="ซ่อนแถบสถานะ">▲</button>
+  </div>
+  <button class="stmini" id="stMini" type="button" aria-label="แสดงแถบสถานะ"><span class="stdot" id="stDot" hidden></span><span id="stMiniT"></span><span class="stcar">▾</span></button>
+</section>
+<div class="stveil" id="stVeil"><div class="stsheet" role="dialog" aria-modal="true" aria-labelledby="stShT">
+  <h5 id="stShT"></h5>
+  <div class="stin"><input id="stInp" type="text" maxlength="60" autocomplete="off" enterkeyhint="done"><span class="stcnt" id="stCnt"></span></div>
+  <div class="stnote" id="stNote"></div>
+  <div class="stbtns"><button type="button" id="stNo">ยกเลิก</button><button type="button" class="pri" id="stOk">บันทึก</button></div>
+</div></div>
+
+<style>
+.stat{display:none;padding:0 14px 6px}
+.stat.on{display:block}
+.stfull{display:flex;gap:6px;align-items:center}
+.stat.hid .stfull{display:none}
+.stchip{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:48%;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:5px 11px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.stchip .vi{color:var(--accent);flex:none}
+.stchip .vi svg{width:16px;height:16px;stroke-width:1.9}
+.stchip .stt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sthide{margin-left:auto;flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:11px;cursor:pointer}
+.stmini{display:none;align-items:center;gap:6px;width:100%;background:none;border:none;border-top:1px solid var(--line);padding:4px 2px 0;color:var(--muted);font:inherit;font-size:12px;cursor:pointer}
+.stat.hid .stmini{display:flex}
+.stmini .stcar{margin-left:auto}
+.stdot{width:8px;height:8px;border-radius:50%;background:#D98A7A;flex:none}
+.stveil{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:60}
+.stveil.on{display:flex}
+.stsheet{width:100%;max-width:560px;background:var(--surface);color:var(--ink);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.stsheet h5{margin:0 0 10px;font-size:15px;color:var(--accent)}
+.stin{position:relative}
+.stin input{width:100%;box-sizing:border-box;padding:11px 56px 11px 12px;border-radius:12px;border:1px solid var(--wing);background:var(--bg);color:var(--ink);font:inherit;font-size:15px}
+.stcnt{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--muted)}
+.stin.bad input{border-color:#D98A7A}.stin.bad .stcnt{color:#D98A7A}
+.stnote{font-size:12px;color:var(--muted);margin-top:8px;min-height:1.4em}
+.stin.bad + .stnote{color:#D98A7A}
+.stbtns{display:flex;gap:8px;margin-top:12px}
+.stbtns button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.stbtns .pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.stbtns .pri:disabled{opacity:.35;cursor:not-allowed}
+.stprop{margin:6px 0 2px;padding:10px 12px;border-radius:14px;border:1px dashed var(--wing);background:var(--surface);font-size:13px;color:var(--ink)}
+.stprop b{color:var(--accent)}
+.stprop .stl{margin:2px 0}
+.stprop .sta{display:flex;gap:8px;margin-top:8px}
+.stprop button{padding:5px 14px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.stprop .pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+body.wide .stat{display:none !important}
+</style>
 
 <style>
 .thread{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
@@ -796,6 +847,9 @@ function cleanMsgs(arr){
   out.forEach(m => { if(m.role==='assistant'){ m.alts = m.alts.map(String); if(!(m.idx>=0 && m.idx<m.alts.length)) m.idx = m.alts.length-1; if(!Array.isArray(m.meta)) m.meta = []; } });
   return out;
 }
+const ST_MAX = 20;
+function stClean(v){ return String(v == null ? '' : v).replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, ST_MAX).trim(); }
+function stNorm(x){ x = x || {}; return { char: stClean(x.char) || 'นิ่ง ระวังตัว', rel: stClean(x.rel) || 'ลูกน้อง', hide: !!x.hide, ladder: Array.isArray(x.ladder) && x.ladder.length ? x.ladder.map(stClean).filter(Boolean).slice(0, 8) : ['ลูกน้อง','เพื่อน','เพื่อนคิดไม่ซื่อ','เป็นแฟน'] }; }
 function normalize(o){
   if(o && o.settings && o.assets && Array.isArray(o.msgs)){
     o.settings = { ...defSettings(), ...o.settings, traits:{ ...defSettings().traits, ...(o.settings.traits||{}) } };
@@ -803,7 +857,7 @@ function normalize(o){
     o.msgs = cleanMsgs(o.msgs);
     if(!o.createdAt) o.createdAt = Date.now(); if(!Array.isArray(o.days)) o.days = []; if(!Array.isArray(o.support)) o.support = [];
     o.summary = (o.summary && typeof o.summary.text==='string') ? { text:o.summary.text, upto:Math.max(0, o.summary.upto|0) } : { text:'', upto:0 };
-    if(!Array.isArray(o.notes)) o.notes = []; o.noteCfg = { cap:13000, scenes:3, raw:30, ...(o.noteCfg || {}) }; if(o.noteCfg.cap === 1500) o.noteCfg.cap = 13000; o.coveredId = o.coveredId || ''; o.draft = o.draft || null; o.snooze = o.snooze | 0;
+    if(!Array.isArray(o.notes)) o.notes = []; o.noteCfg = { cap:13000, scenes:3, raw:30, ...(o.noteCfg || {}) }; if(o.noteCfg.cap === 1500) o.noteCfg.cap = 13000; o.coveredId = o.coveredId || ''; o.draft = o.draft || null; o.snooze = o.snooze | 0; o.status = stNorm(o.status);
     if(!o.notes.length && o.summary.text.trim()){
       const k = Math.min(o.summary.upto | 0, o.msgs.length); let cid = ''; if(k > 0){ o.msgs[k-1].id = o.msgs[k-1].id || uid(); cid = o.msgs[k-1].id; }
       o.notes.push({ id:uid(), kind:'legacy', text:o.summary.text.trim().slice(0, 900), meta:'', on:true, pin:false, at:Date.now(), ids:null, fp:null }); o.coveredId = cid; o.summary = { text:'', upto:0 };
@@ -971,15 +1025,60 @@ function updateRel(){
   $('cBar').style.width = ((c-CLO_MIN)/(CLO_MAX-CLO_MIN)*100) + '%';
 }
 
+/* ---------- status bar ---------- */
+function stProp(st){ if(!st) return null; const cur = state.status || stNorm(null); const o = {}; if(st.char && st.char !== cur.char) o.char = st.char; if(st.rel && st.rel !== cur.rel) o.rel = st.rel; return (o.char || o.rel) ? { ...o, done:false } : null; }
+function stPending(){ const i = state.msgs.length - 1, m = state.msgs[i]; if(!m || m.role !== 'assistant') return null; const t = metaOf(m); return (t.st && !t.st.done && (t.st.char || t.st.rel)) ? { m, t: t.st } : null; }
+function updateStatus(){
+  const el = $('stStrip'); if(!el) return; const stt = state.status = stNorm(state.status);
+  el.classList.add('on'); el.classList.toggle('hid', !!stt.hide);
+  $('stCharT').textContent = stt.char; $('stRelT').textContent = stt.rel;
+  $('stMiniT').textContent = 'สถานะ · ' + stt.rel; $('stDot').hidden = !stPending();
+}
+let stEdit = null;
+function stOpen(kind){
+  const stt = state.status = stNorm(state.status); stEdit = kind;
+  $('stShT').textContent = kind === 'char' ? 'แก้สภาพของ ' + state.settings.charName : 'แก้สถานะความสัมพันธ์';
+  $('stNote').dataset.base = kind === 'char' ? 'ใส่เป็นคำสั้นๆ บอกว่าตอนนี้เป็นอย่างไร ไม่ใช่ประโยคเล่าเรื่อง' : 'ใส่เป็นคำสั้นๆ บอกว่าตอนนี้เป็นอะไรกัน ไม่ใช่ประโยคเล่าเรื่อง';
+  const inp = $('stInp'); inp.value = stt[kind]; $('stVeil').classList.add('on'); stCheck(); inp.focus(); inp.select();
+}
+function stCheck(){
+  const v = $('stInp').value.replace(/[\r\n]+/g, ' '); if(v !== $('stInp').value) $('stInp').value = v;
+  const n = [...v.trim()].length, bad = n > ST_MAX || n === 0;
+  $('stCnt').textContent = n + '/' + ST_MAX; $('stInp').parentNode.classList.toggle('bad', bad); $('stOk').disabled = bad;
+  $('stNote').textContent = n > ST_MAX ? 'ยาวเกินสถานะ ตัดให้เหลือ ' + ST_MAX + ' ตัวอักษรก่อนบันทึก' : n === 0 ? 'ต้องมีข้อความอย่างน้อยหนึ่งคำ' : $('stNote').dataset.base;
+}
+function stClose(){ $('stVeil').classList.remove('on'); stEdit = null; }
+function stSave(){ if(!stEdit || $('stOk').disabled) return; state.status[stEdit] = stClean($('stInp').value); stClose(); save(); updateStatus(); render(true); }
+function stResolve(ok){ const p = stPending(); if(!p) return; if(ok){ if(p.t.char) state.status.char = stClean(p.t.char); if(p.t.rel) state.status.rel = stClean(p.t.rel); } p.t.done = true; p.t.ok = !!ok; save(); render(true); }
+function mkProp(m){
+  const t = metaOf(m).st; if(!t || t.done) return null;
+  const cur = state.status, box = document.createElement('div'); box.className = 'stprop';
+  const h = document.createElement('div'); h.innerHTML = '<b>เอไอเสนอเปลี่ยนสถานะ</b>'; box.appendChild(h);
+  [['char','สภาพ'],['rel','ความสัมพันธ์']].forEach(([k, lab]) => { if(!t[k]) return; const d = document.createElement('div'); d.className = 'stl'; d.textContent = lab + ': ' + cur[k] + ' → ' + t[k]; box.appendChild(d); });
+  const a = document.createElement('div'); a.className = 'sta';
+  const y = document.createElement('button'); y.type = 'button'; y.className = 'pri'; y.textContent = 'ยืนยัน'; y.onclick = () => stResolve(true);
+  const n = document.createElement('button'); n.type = 'button'; n.textContent = 'ปัดทิ้ง'; n.onclick = () => stResolve(false);
+  a.append(y, n); box.appendChild(a); return box;
+}
+$('stChar').addEventListener('click', () => stOpen('char'));
+$('stRel').addEventListener('click', () => stOpen('rel'));
+$('stHide').addEventListener('click', () => { state.status = stNorm(state.status); state.status.hide = true; save(); updateStatus(); });
+$('stMini').addEventListener('click', () => { state.status = stNorm(state.status); state.status.hide = false; save(); updateStatus(); });
+$('stInp').addEventListener('input', stCheck);
+$('stInp').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); stSave(); } else if(e.key === 'Escape') stClose(); });
+$('stOk').addEventListener('click', stSave); $('stNo').addEventListener('click', stClose);
+$('stVeil').addEventListener('click', e => { if(e.target === $('stVeil')) stClose(); });
+
 /* ---------- tags from the model ---------- */
 function parseMeta(raw){
-  let t = String(raw), emo = null, dr = 0, dc = 0;
+  let t = String(raw), emo = null, dr = 0, dc = 0, st = null;
+  t = t.replace(/\[\s*สถานะ\s*[:：]\s*([^\]\n]*)\]/g, (m, body) => { const o = {}; String(body).split(/[|;；]/).forEach(part => { const k = part.match(/^\s*(สภาพ|ความสัมพันธ์)[^=:：]*[=:：]\s*([\s\S]*)$/); if(!k) return; const v = stClean(k[2]); if(v) o[k[1] === 'สภาพ' ? 'char' : 'rel'] = v; }); if(o.char || o.rel) st = o; return ''; });
   t = t.replace(/\[\s*(?:ค่า|ความสัมพันธ์)\s*[:：]?\s*โรแมนติก\s*([+\-−]?\s*\d+)\s*[,，]?\s*สนิท\s*([+\-−]?\s*\d+)\s*\]/g, (m, a, b) => { dr = parseInt(a.replace(/[\s−]/g, x => x==='−' ? '-' : ''), 10) || 0; dc = parseInt(b.replace(/[\s−]/g, x => x==='−' ? '-' : ''), 10) || 0; return ''; });
   { const emos0 = []; let out = '', last = 0, m; const re = /\[\s*(อารมณ์\s*[:：]\s*)?([^\]\n]+?)\s*\]/g;
     while((m = re.exec(t))){ out += t.slice(last, m.index); last = re.lastIndex; const n = m[2].trim(); if(!m[1] && !state.assets.emotions.some(e => e.name.replace(/\s+/g,'') === n.replace(/\s+/g,''))){ out += m[0]; continue; } if(!emo) emo = n; const pos = out.replace(/\s+$/, '').length; const pv = emos0[emos0.length-1]; if(!(pv && pv.n === n) && emos0.length < 4) emos0.push({ n, pos }); }
     out += t.slice(last); t = out; var emosOut = emos0; }
   t = t.replace(/\s*\[[^\]]*$/, '').replace(/\s+$/, '');
-  return { clean: t, emo, emos: emosOut, dr: Math.max(-150, Math.min(250, dr)), dc: Math.max(-150, Math.min(250, dc)) };
+  return { clean: t, emo, emos: emosOut, st, dr: Math.max(-150, Math.min(250, dr)), dc: Math.max(-150, Math.min(250, dc)) };
 }
 function emoItem(name){
   if(!name) return null; const n = name.replace(/\s+/g,'');
@@ -1185,6 +1284,7 @@ function buildMsg(m, i){
     if(m.role==='user') acts.appendChild(mkBtn('ส่งใหม่จากข้อความนี้', () => resendFrom(i)));
     if(i>0) acts.appendChild(mkBtn('ลบ', () => delMsg(i), 'del'));
     if(m.role==='assistant' && state.settings.relOn) host.appendChild(mkPts(m));
+    if(m.role==='assistant' && isLast){ const pr = mkProp(m); if(pr) host.appendChild(pr); }
     host.appendChild(acts);
   }
   return wrap;
@@ -1208,7 +1308,7 @@ function render(keepScroll){
   if(!keepScroll || atBottom) thread.scrollTop = thread.scrollHeight;
   btnSend.textContent = busy ? 'หยุด' : 'ส่ง'; btnSend.classList.toggle('stop', busy);
   statusEl.textContent = busy ? 'กำลังเขียนตอบ' : 'Ctrl + Enter เพื่อส่ง';
-  renderHeader(); updateRel();
+  renderHeader(); updateRel(); updateStatus();
 }
 
 /* ---------- dialogs ---------- */
@@ -1261,6 +1361,10 @@ function buildInput(upto){
   if(s.relOn){
     const n = relNow();
     rem += ' แล้วใส่ป้ายค่าความสัมพันธ์ [ค่า: โรแมนติก +N สนิท +N] N เป็นจำนวนเต็ม -150 ถึง 250 ที่เปลี่ยนจากเหตุการณ์ในข้อความนี้ ปกติ 0-40 ขยับช้าตามจังหวะความรักในการ์ด บวกมากเมื่อผู้เล่นทำให้ใจสั่นหรือไว้ใจ ติดลบเมื่อผู้เล่นทำร้ายใจหรือทรยศ ค่าปัจจุบัน โรแมนติก ' + n.r + ' (' + lvl(ROM, n.r) + ') สนิท ' + n.c + ' (' + lvl(CLO, n.c) + ') ให้พฤติกรรมของ ' + s.charName + ' สอดคล้องกับระดับนี้ (ระบบซ่อนป้ายนี้ ห้ามพูดถึง)';
+  }
+  { const stt = stNorm(state.status), lad = stt.ladder.join(' ');
+    rem += ' สถานะปัจจุบันของเรื่อง (ใช้ประกอบการแสดงออก ไม่ต้องพูดถึงตรงๆ): สภาพของ ' + s.charName + ' = ' + stt.char + ' ความสัมพันธ์ = ' + stt.rel + '.';
+    rem += ' ป้ายสถานะ (บังคับ): ถ้าเหตุการณ์ในข้อความนี้ทำให้สภาพของ ' + s.charName + ' หรือความสัมพันธ์เปลี่ยนอย่างชัดเจน ให้ปิดท้ายข้อความด้วยป้าย [สถานะ: สภาพ=คำสั้นๆ | ความสัมพันธ์=คำสั้นๆ] ใส่เฉพาะส่วนที่เปลี่ยน แต่ละค่าเป็นคำสั้นๆ บรรทัดเดียวไม่เกิน ' + ST_MAX + ' ตัวอักษร ความสัมพันธ์เสนอเปลี่ยนได้ทีละขั้นเท่านั้น ชื่อสถานะความสัมพันธ์ที่ใช้อยู่เรียงตามลำดับ: ' + lad + ' ห้ามเสนอสภาพหรือสถานะของ ' + s.userName + ' ผู้เล่นเป็นคนยืนยันเอง ถ้าไม่มีอะไรเปลี่ยนห้ามใส่ป้ายนี้';
   }
   rem += ' มุมการเล่า (บังคับ): ส่วนบรรยายเขียนเป็นบุรุษที่สาม เรียก ' + s.charName + ' ว่า “เขา” หรือชื่อ ห้ามใช้ “ฉัน” ในส่วนบรรยาย ใช้ “ฉัน” ได้เฉพาะในเครื่องหมายคำพูดและความคิดในใจ';
   rem += ' การปิดข้อความ (บังคับ): บทพูดสุดท้ายของ ' + s.charName + ' ในเนื้อเรื่องต้องเป็นคำถามถึง ' + s.userName + ' เสมอ ทุกข้อความ';
@@ -1321,7 +1425,7 @@ function extractError(e){
   if(c==='rate_limited') return 'ใช้ถึงขีดจำกัดชั่วคราวแล้ว รอสักครู่แล้วกดรีเจนอีกครั้ง';
   return 'ตอบไม่สำเร็จ ลองกดรีเจนอีกครั้ง' + (e && e.message ? ' (' + String(e.message).slice(0,120) + ')' : '');
 }
-function setMeta(msg, p){ if(!Array.isArray(msg.meta)) msg.meta = []; msg.meta[msg.idx] = { emo:p.emo, emos:p.emos || [], dr:p.dr, dc:p.dc }; }
+function setMeta(msg, p){ if(!Array.isArray(msg.meta)) msg.meta = []; msg.meta[msg.idx] = { emo:p.emo, emos:p.emos || [], dr:p.dr, dc:p.dc, st: stProp(p.st) }; }
 /* ---------- ปุ่มลัดช่วยเขียน (ใช้ซ้ำหลายช่อง) ---------- */
 const AS_SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>';
 const AS_MODES = {
