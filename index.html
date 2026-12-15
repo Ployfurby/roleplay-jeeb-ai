@@ -28,6 +28,7 @@ img{max-width:100%}
 .dbtn{background:transparent;border:1px solid var(--danger);color:var(--danger);border-radius:8px;padding:7px 14px}
 .srow{display:flex;gap:8px;flex-wrap:wrap}
 </style>
+<style id="rgCss">.rgsheet textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--field);color:inherit;border-radius:12px;padding:10px 12px;font:inherit;resize:vertical}.rgsheet .seg button{text-align:left}</style>
 </head>
 <body>
 <div class="app" id="app">
@@ -245,6 +246,14 @@ body.wide .exitwide{display:block}
     <div class="sugbar"><button type="button" class="pbtn" id="sugGo">สร้างตัวเลือก</button><span class="hint" id="sugState"></span></div>
     <div class="sugres" id="sugRes"></div>
     <small class="note">เอไอเขียนเฉพาะบทของผู้เล่นเท่านั้น ไม่เขียนแทนตัวละครอีกฝ่าย แตะการ์ดเพื่อใส่ในช่องข้อความ แก้ไขได้ก่อนส่ง</small>
+  </div>
+</div>
+<div class="veil" id="veilRegen" role="dialog" aria-modal="true" aria-labelledby="rgT">
+  <div class="sheet rgsheet">
+    <div><h2 id="rgT">สร้างข้อความใหม่</h2><small class="note">เลือกเหตุผลหรือพิมพ์เอง (ไม่บังคับ) เอไอจะใช้เป็นบริบทเขียนใหม่ให้ตรงใจขึ้น เฉพาะรอบนี้</small></div>
+    <div class="seg" id="rgReasons" role="group" aria-label="เหตุผล"></div>
+    <textarea id="rgText" rows="3" maxlength="400" placeholder="อยากให้เรื่องเป็นแบบไหน (ไม่บังคับ) เช่น สั้นลง พูดมากขึ้น อ่อนโยนขึ้น"></textarea>
+    <div class="srow"><button class="pbtn" id="rgOk" type="button">ยืนยัน</button><button class="gbtn" id="rgNo" type="button">ยกเลิก</button></div>
   </div>
 </div>
 <div class="veil" id="veilDialog" role="dialog" aria-modal="true" style="align-items:center;padding:16px">
@@ -1237,6 +1246,7 @@ function buildInput(upto){
     const n = relNow();
     rem += ' แล้วใส่ป้ายค่าความสัมพันธ์ [ค่า: โรแมนติก +N สนิท +N] N เป็นจำนวนเต็ม -150 ถึง 250 ที่เปลี่ยนจากเหตุการณ์ในข้อความนี้ ปกติ 0-40 ขยับช้าตามจังหวะความรักในการ์ด บวกมากเมื่อผู้เล่นทำให้ใจสั่นหรือไว้ใจ ติดลบเมื่อผู้เล่นทำร้ายใจหรือทรยศ ค่าปัจจุบัน โรแมนติก ' + n.r + ' (' + lvl(ROM, n.r) + ') สนิท ' + n.c + ' (' + lvl(CLO, n.c) + ') ให้พฤติกรรมของ ' + s.charName + ' สอดคล้องกับระดับนี้ (ระบบซ่อนป้ายนี้ ห้ามพูดถึง)';
   }
+  if(regenNote) rem += ' คำขอแก้ของผู้เล่นสำหรับการเขียนใหม่รอบนี้ (ให้ทำตามข้อนี้เป็นอันดับแรก): ' + regenNote;
   if(last.role === 'user' && rem.trim()) last.content += '\n\n(ooc: ' + S(rem).trim() + ')';
   return out;
 }
@@ -1504,7 +1514,7 @@ async function run(msg){
     if(e && e.text && !msg.alts[msg.idx]){ const p = parseMeta(e.text); msg.alts[msg.idx] = p.clean; setMeta(msg, p); }
   }finally{
     if(raf) cancelAnimationFrame(raf);
-    busy = false; ctrl = null;
+    busy = false; ctrl = null; regenNote = '';
     if(!msg.alts[msg.idx].trim()){
       if(msg.alts.length > 1){ msg.alts.splice(msg.idx,1); if(Array.isArray(msg.meta)) msg.meta.splice(msg.idx,1); msg.idx = Math.max(0, msg.idx-1); }
       else { const k = state.msgs.indexOf(msg); if(k>=0) state.msgs.splice(k,1); }
@@ -1527,9 +1537,35 @@ async function skipOn(){
   state.msgs.push(bot); editing.clear(); save(); run(bot);
 }
 $('tSkip').addEventListener('click', skipOn);
-function regen(i){
+let regenNote = '';
+const RG_REASONS = [
+  ['ไม่พอใจเนื้อเรื่อง','ผู้เล่นไม่พอใจเนื้อเรื่องหรือทิศทางของบทก่อนหน้า ให้เขียนใหม่ให้ต่างออกไป'],
+  ['ยาวเกินไป บรรยายเยอะ','ข้อความก่อนหน้ายาวและบรรยายเยอะเกินไป ให้สั้นลงมากและเน้นบทพูด'],
+  ['บทพูดน้อยเกินไป','ข้อความก่อนหน้ามีบทพูดน้อย ให้เพิ่มบทพูดของตัวละครใน “ ” มากขึ้น'],
+  ['ประโยคซ้ำ เรื่องไม่คืบหน้า','ข้อความก่อนหน้าใช้ประโยคซ้ำหรือเรื่องไม่คืบหน้า ให้ใช้ถ้อยคำใหม่และขยับเรื่องไปข้างหน้า'],
+  ['AI พูดแทนผู้ใช้','ห้ามเขียนคำพูด การกระทำ หรือความรู้สึกของผู้เล่นเด็ดขาด'],
+  ['ภาษาปนกัน','ใช้ภาษาไทยล้วน ห้ามมีภาษาอื่นหรืออักขระแปลกปนมา']
+];
+function regenAsk(){
+  return new Promise(res => {
+    const v = $('veilRegen'), box = $('rgReasons'), tx = $('rgText'); box.textContent = ''; tx.value = '';
+    const sel = new Set();
+    RG_REASONS.forEach(([lab]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = lab; b.setAttribute('aria-pressed','false');
+      b.onclick = () => { if(sel.has(lab)){ sel.delete(lab); b.setAttribute('aria-pressed','false'); } else { sel.add(lab); b.setAttribute('aria-pressed','true'); } }; box.appendChild(b); });
+    v.classList.add('on');
+    const done = (ok) => { v.classList.remove('on'); $('rgOk').onclick = $('rgNo').onclick = null;
+      if(!ok) return res(null);
+      const parts = RG_REASONS.filter(([lab]) => sel.has(lab)).map(r => r[1]); const own = tx.value.trim();
+      if(own) parts.push('ผู้เล่นอยากให้เรื่องเป็นแบบนี้: ' + own);
+      res(parts.join(' ')); };
+    $('rgOk').onclick = () => done(true); $('rgNo').onclick = () => done(false);
+  });
+}
+async function regen(i){
   if(busy) return;
   const m = state.msgs[i]; if(!m || m.role!=='assistant' || i < 1) return;
+  const note = await regenAsk(); if(note === null || busy) return;
+  regenNote = note;
   m.alts.push(''); m.idx = m.alts.length-1; editing.clear(); run(m);
 }
 function resendFrom(i){
