@@ -962,8 +962,8 @@ function updateRel(){
 function parseMeta(raw){
   let t = String(raw), emo = null, dr = 0, dc = 0;
   t = t.replace(/\[\s*(?:ค่า|ความสัมพันธ์)\s*[:：]?\s*โรแมนติก\s*([+\-−]?\s*\d+)\s*[,，]?\s*สนิท\s*([+\-−]?\s*\d+)\s*\]/g, (m, a, b) => { dr = parseInt(a.replace(/[\s−]/g, x => x==='−' ? '-' : ''), 10) || 0; dc = parseInt(b.replace(/[\s−]/g, x => x==='−' ? '-' : ''), 10) || 0; return ''; });
-  { const emos0 = []; let out = '', last = 0, m; const re = /\[\s*อารมณ์\s*[:：]\s*([^\]\n]+?)\s*\]/g;
-    while((m = re.exec(t))){ out += t.slice(last, m.index); last = re.lastIndex; const n = m[1].trim(); if(!emo) emo = n; const pos = out.replace(/\s+$/, '').length; const pv = emos0[emos0.length-1]; if(!(pv && pv.n === n) && emos0.length < 4) emos0.push({ n, pos }); }
+  { const emos0 = []; let out = '', last = 0, m; const re = /\[\s*(อารมณ์\s*[:：]\s*)?([^\]\n]+?)\s*\]/g;
+    while((m = re.exec(t))){ out += t.slice(last, m.index); last = re.lastIndex; const n = m[2].trim(); if(!m[1] && !state.assets.emotions.some(e => e.name.replace(/\s+/g,'') === n.replace(/\s+/g,''))){ out += m[0]; continue; } if(!emo) emo = n; const pos = out.replace(/\s+$/, '').length; const pv = emos0[emos0.length-1]; if(!(pv && pv.n === n) && emos0.length < 4) emos0.push({ n, pos }); }
     out += t.slice(last); t = out; var emosOut = emos0; }
   t = t.replace(/\s*\[[^\]]*$/, '').replace(/\s+$/, '');
   return { clean: t, emo, emos: emosOut, dr: Math.max(-150, Math.min(250, dr)), dc: Math.max(-150, Math.min(250, dc)) };
