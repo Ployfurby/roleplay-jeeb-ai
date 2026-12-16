@@ -1073,7 +1073,7 @@ $('stVeil').addEventListener('click', e => { if(e.target === $('stVeil')) stClos
 function parseMeta(raw){
   let t = String(raw), emo = null, dr = 0, dc = 0, st = null;
   t = t.replace(/\[\s*สถานะ\s*[:：]\s*([^\]\n]*)\]/g, (m, body) => { const o = {}; String(body).split(/[|;；]/).forEach(part => { const k = part.match(/^\s*(สภาพ|ความสัมพันธ์)[^=:：]*[=:：]\s*([\s\S]*)$/); if(!k) return; const v = stClean(k[2]); if(v) o[k[1] === 'สภาพ' ? 'char' : 'rel'] = v; }); if(o.char || o.rel) st = o; return ''; });
-  t = t.replace(/\[\s*(?:ค่า|ความสัมพันธ์)\s*[:：]?\s*โรแมนติก\s*([+\-−]?\s*\d+)\s*[,，]?\s*สนิท\s*([+\-−]?\s*\d+)\s*\]/g, (m, a, b) => { dr = parseInt(a.replace(/[\s−]/g, x => x==='−' ? '-' : ''), 10) || 0; dc = parseInt(b.replace(/[\s−]/g, x => x==='−' ? '-' : ''), 10) || 0; return ''; });
+  t = t.replace(/[\[\(（【]\s*(?:ค่า|ความสัมพันธ์|คะแนน)?\s*[:：]?\s*โรแมนติก\s*[:：=]?\s*([+\-−]?\s*\d+)\s*[,，|;/]?\s*(?:และ\s*)?สนิท\s*[:：=]?\s*([+\-−]?\s*\d+)\s*[\]\)）】]/g, (m, a, b) => { dr = parseInt(a.replace(/[\s−]/g, x => x==='−' ? '-' : ''), 10) || 0; dc = parseInt(b.replace(/[\s−]/g, x => x==='−' ? '-' : ''), 10) || 0; return ''; });
   { const emos0 = []; let out = '', last = 0, m; const re = /\[\s*(อารมณ์\s*[:：]\s*)?([^\]\n]+?)\s*\]/g;
     while((m = re.exec(t))){ out += t.slice(last, m.index); last = re.lastIndex; const n = m[2].trim(); if(!m[1] && !state.assets.emotions.some(e => e.name.replace(/\s+/g,'') === n.replace(/\s+/g,''))){ out += m[0]; continue; } if(!emo) emo = n; const pos = out.replace(/\s+$/, '').length; const pv = emos0[emos0.length-1]; if(!(pv && pv.n === n) && emos0.length < 4) emos0.push({ n, pos }); }
     out += t.slice(last); t = out; var emosOut = emos0; }
@@ -1097,7 +1097,7 @@ function renderRich(box, text, stk){
     const rest = lines.slice(1).join('\n'); t = rest.replace(/^\s+/, ''); base += lines[0].length + 1 + (rest.length - t.length);
   }
   let thought = '';
-  const tm = t.match(/\*\s*💭([\s\S]*?)\*\s*$/);
+  const tm = t.match(/\*\s*💭([\s\S]*?)\*\s*$/) || t.match(/(?:^|\n)[ \t]*💭([^\n]*?)\*?[ \t]*$/);
   if(tm){ thought = tm[1].trim(); t = t.slice(0, tm.index).replace(/\s+$/, ''); }
   const mkBody = (txt) => {
     const body = document.createElement('div'); body.className = 'body';
@@ -1114,13 +1114,15 @@ function renderRich(box, text, stk){
   };
   const sups = (state.support || []).filter(x => x.name && x.name.trim());
   const nrm = (x) => x.replace(/[\s*_]/g, '');
-  const findSup = (label) => { const l = nrm(label); if(l.length < 2) return null; return sups.find(x => { const n = nrm(x.name); return n === l || n.startsWith(l) || l.startsWith(n); }) || null; };
+  const AL = { armin:'อาร์มิน', erwin:'เอลวิน', hanji:'ฮันจิ', hange:'ฮันจิ', zoe:'ฮันจิ' };
+  const findSup = (label) => { let l = nrm(label); if(/^[A-Za-z]/.test(l)){ const k = Object.keys(AL).find(a => l.toLowerCase().startsWith(a)); if(k) l = AL[k]; } if(l.length < 2) return null; return sups.find(x => { const n = nrm(x.name); return n === l || n.startsWith(l) || l.startsWith(n); }) || null; };
   const paras = t.split(/\n[ \t]*\n+/), segs = [], pst = [0]; { const rg = /\n[ \t]*\n+/g; let mm; while((mm = rg.exec(t))) pst.push(mm.index + mm[0].length); }
   const pend = (stk || []).slice().sort((x, y) => x.pos - y.pos); let sidx = 0;
   for(let k = 0; k < paras.length; k++){
     const p = paras[k].replace(/^\s+|\s+$/g, ''); if(!p) continue;
     const due = []; while(sidx < pend.length && pend[sidx].pos <= base + (pst[k] || 0)){ due.push(pend[sidx].n); sidx++; }
-    const lm = p.match(/^\**([^\n:：*“"]{1,30}?)\**\s*[:：]\**[ \t]*(\n|$|(?=[“"*]))/);
+    let lm = p.match(/^\**([^\n:：*“"]{1,30}?)\**\s*[:：]\**[ \t]*(\n|$|(?=[“"*]))/);
+    if(!lm){ const lm2 = p.match(/^\**([^\n:：*“"]{1,30}?)\**\s*[:：]\**[ \t]*/); if(lm2 && findSup(lm2[1])) lm = lm2; }
     const who = lm ? findSup(lm[1]) : null;
     if(who){
       let content = p.slice(lm[0].length).replace(/^\s+/, '');
@@ -1373,7 +1375,7 @@ function buildInput(upto){
   rem += ' ตัวละครที่อยู่ในฉาก (บังคับ): ตัวละครสมทบที่อยู่ในฉากหรือห้องนั้นตามเนื้อเรื่อง ต้องมีบทพูด การกระทำ หรือปฏิกิริยาอย่างน้อยหนึ่งอย่างในทุกข้อความ ห้ามให้หายไปเฉยๆ จนกว่าจะมีการออกจากฉากที่เล่าชัดเจน (เดินออก ถูกเรียกไป ถูกสั่งให้ไป) ให้เล่าสั้นๆ ไม่เกินหนึ่งถึงสองประโยคต่อคน และห้ามเขียนการกระทำหรือความรู้สึกของ ' + s.userName + '';
   rem += ' ความยาวคำตอบ (บังคับ): ตอบกระชับ ไม่เกิน 1,500 อักขระรวมทั้งข้อความ ย่อหน้าสั้นละ 1-2 ประโยค บทพูดแต่ละครั้ง 2-3 ประโยค ไม่คิดวางแผนยืดยาว เขียนคำตอบทันที';
   rem += ' การบรรยาย (บังคับ): ต้นฉากหรือเมื่อย้ายไปสถานที่ใหม่ บรรยายบรรยากาศได้พอเห็นภาพ ไม่เกินสองถึงสามประโยค ข้อความอื่นที่เหลือบรรยายบรรยากาศแค่พอเหมาะ ไม่เกินหนึ่งประโยค และห้ามบรรยายซ้ำสิ่งที่เคยบรรยายไปแล้ว ย่อหน้าบรรยายหนึ่งย่อหน้ามีไม่เกินสองประโยคและไม่เกินหนึ่งถึงสองการกระทำ ไม่ใช้อุปมา ไม่อธิบายความรู้สึกภายใน ให้แสดงผ่านการกระทำ';
-  rem += ' รูปแบบตัวละครสมทบ (บังคับ): เมื่อตัวละครสมทบพูดหรือทำอะไร ให้เขียนเป็นย่อหน้าของเขาเอง บรรทัดแรกเป็นชื่อตามข้อมูลตัวละครแล้วตามด้วย : เช่น เอลวิน สมิธ: จากนั้นขึ้นบรรทัดใหม่ แล้วเขียน *การกระทำ* และ “บทพูด” ในย่อหน้าเดียวกันโดยไม่เว้นบรรทัดว่าง เว้นบรรทัดว่างก่อนตัวละครคนถัดไป ห้ามเขียนการกระทำหรือบทพูดของสมทบปนในย่อหน้าของ ' + s.charName + ' ใช้สรรพนามและคำเรียกตามข้อมูลตัวละครของแต่ละคน';
+  rem += ' รูปแบบตัวละครสมทบ (บังคับ): เมื่อตัวละครสมทบพูดหรือทำอะไร ให้เขียนเป็นย่อหน้าของเขาเอง บรรทัดแรกเป็นชื่อภาษาไทยตามที่เขียนในข้อมูลตัวละคร ห้ามใช้ชื่อภาษาอังกฤษ แล้วตามด้วย : เช่น เอลวิน สมิธ: จากนั้นขึ้นบรรทัดใหม่ แล้วเขียน *การกระทำ* และ “บทพูด” ในย่อหน้าเดียวกันโดยไม่เว้นบรรทัดว่าง เว้นบรรทัดว่างก่อนตัวละครคนถัดไป ห้ามเขียนการกระทำหรือบทพูดของสมทบปนในย่อหน้าของ ' + s.charName + ' ใช้สรรพนามและคำเรียกตามข้อมูลตัวละครของแต่ละคน';
   if(regenNote) rem += ' คำขอแก้ของผู้เล่นสำหรับการเขียนใหม่รอบนี้ (ให้ทำตามข้อนี้เป็นอันดับแรก): ' + regenNote;
   if(last.role === 'user' && rem.trim()) last.content += '\n\n(ooc: ' + S(rem).trim() + ')';
   return out;
@@ -1671,7 +1673,7 @@ const RG_REASONS = [
   ['ยาวเกินไป บรรยายเยอะ','ข้อความก่อนหน้ายาวและบรรยายเยอะเกินไป ให้สั้นลงมากและเน้นบทพูด'],
   ['บทพูดน้อยเกินไป','ข้อความก่อนหน้ามีบทพูดน้อย ให้เพิ่มบทพูดของตัวละครใน “ ” มากขึ้น'],
   ['ประโยคซ้ำ เรื่องไม่คืบหน้า','ข้อความก่อนหน้าใช้ประโยคซ้ำหรือเรื่องไม่คืบหน้า ให้ใช้ถ้อยคำใหม่และขยับเรื่องไปข้างหน้า'],
-  ['รูปแบบเพี้ยน (ย้ำโค้ด)','ข้อความก่อนหน้ารูปแบบเพี้ยน ให้เขียนใหม่ตามรูปแบบนี้ทุกข้อ 1) การบรรยายและการกระทำครอบด้วย *ดอกจัน* บทพูดครอบด้วย “ ” 2) ตัวละครสมทบที่พูดหรือทำอะไรในฉาก ให้เขียนเป็นย่อหน้าของเขาเอง บรรทัดแรกเป็นชื่อตามด้วย : (เช่น เอลวิน สมิธ:) แล้วขึ้นบรรทัดใหม่เขียน *การกระทำ* และ “บทพูด” ในย่อหน้าเดียวกันโดยไม่เว้นบรรทัดว่าง เว้นบรรทัดว่างก่อนคนถัดไป ห้ามปนไว้ในย่อหน้าของ {{char}} 3) ตัวละครสมทบแต่ละคนใช้สรรพนามและคำเรียกตามข้อมูลตัวละครของตัวเอง 4) ปิดท้ายข้อความด้วยความคิดในใจของ {{char}} ในรูป *💭 …* เสมอ 5) ถ้ารูปแบบเดิมของแชทนี้มีแถบหัวข้อบรรทัดแรก (🌅 | สถานที่ | วันที่ | เวลา) ให้ใส่ครบทุกครั้ง 6) ห้ามเขียนการกระทำหรือความรู้สึกของ {{user}}'],
+  ['รูปแบบเพี้ยน (ย้ำโค้ด)','ข้อความก่อนหน้ารูปแบบเพี้ยน ให้เขียนใหม่ตามรูปแบบนี้ทุกข้อ 1) การบรรยายและการกระทำครอบด้วย *ดอกจัน* บทพูดครอบด้วย “ ” 2) ตัวละครสมทบที่พูดหรือทำอะไรในฉาก ให้เขียนเป็นย่อหน้าของเขาเอง บรรทัดแรกเป็นชื่อภาษาไทยตามข้อมูลตัวละครตามด้วย : (เช่น เอลวิน สมิธ:) ห้ามใช้ชื่อภาษาอังกฤษ แล้วขึ้นบรรทัดใหม่เขียน *การกระทำ* และ “บทพูด” ในย่อหน้าเดียวกันโดยไม่เว้นบรรทัดว่าง เว้นบรรทัดว่างก่อนคนถัดไป ห้ามปนไว้ในย่อหน้าของ {{char}} 3) ตัวละครสมทบแต่ละคนใช้สรรพนามและคำเรียกตามข้อมูลตัวละครของตัวเอง 4) ปิดท้ายข้อความด้วยความคิดในใจของ {{char}} ในรูป *💭 …* เสมอ 5) ถ้ารูปแบบเดิมของแชทนี้มีแถบหัวข้อบรรทัดแรก (🌅 | สถานที่ | วันที่ | เวลา) ให้ใส่ครบทุกครั้ง 6) ห้ามเขียนการกระทำหรือความรู้สึกของ {{user}}'],
   ['AI พูดแทนผู้ใช้','ห้ามเขียนคำพูด การกระทำ หรือความรู้สึกของผู้เล่นเด็ดขาด'],
   ['ภาษาปนกัน','ใช้ภาษาไทยล้วน ห้ามมีภาษาอื่นหรืออักขระแปลกปนมา']
 ];
@@ -1679,7 +1681,7 @@ function regenAsk(){
   return new Promise(res => {
     const v = $('veilRegen'), box = $('rgReasons'), tx = $('rgText'); box.textContent = ''; tx.value = '';
     const sel = new Set();
-    RG_REASONS.forEach(([lab]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = lab; b.setAttribute('aria-pressed','false');
+    RG_REASONS.forEach(([lab]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = lab; const on0 = lab.includes('ย้ำโค้ด'); if(on0) sel.add(lab); b.setAttribute('aria-pressed', on0 ? 'true' : 'false');
       b.onclick = () => { if(sel.has(lab)){ sel.delete(lab); b.setAttribute('aria-pressed','false'); } else { sel.add(lab); b.setAttribute('aria-pressed','true'); } }; box.appendChild(b); });
     v.classList.add('on');
     const done = (ok) => { v.classList.remove('on'); $('rgOk').onclick = $('rgNo').onclick = null;
