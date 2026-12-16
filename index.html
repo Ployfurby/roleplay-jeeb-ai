@@ -59,8 +59,9 @@ body.cexp .composer #input{min-height:34vh !important;min-height:34dvh !importan
 .msinfo{font-size:13px;color:var(--muted);margin:4px 0 6px}
 #msVeil .stsheet{max-height:88vh;overflow:auto}
 #msVeil .stbtns{flex-wrap:wrap}
-</style>
-</head>
+<style id="msCss">
+.tools #tWrite{gap:0}.tools #tWrite[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.wundo{border:0;background:none;color:var(--muted);text-decoration:underline;font:inherit;font-size:13px;padding:0 6px;cursor:pointer}
 <body>
 <div class="app" id="app">
 <style>
@@ -258,7 +259,7 @@ body.wide .exitwide{display:block}
 </style>
 <footer class="composer">
   <button type="button" class="notechip" id="noteChip" hidden></button>
-  <div class="tools"><button type="button" id="tAct" aria-label="ครอบการกระทำด้วยดอกจัน">* *</button><button type="button" id="tSay" aria-label="ครอบบทพูดด้วยเครื่องหมายคำพูด">“ ”</button><button type="button" id="tSkip" aria-label="ไปต่อ ให้เรื่องดำเนินต่อ"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="5 6 11 12 5 18"/><polyline points="12 6 18 12 12 18"/></svg><span>ไปต่อ</span></button><button type="button" id="tSug" aria-haspopup="dialog" aria-label="แนะนำบท ให้เอไอเสนอบทตอบของผู้เล่น"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span>แนะนำบท</span></button><span class="sp"></span><button type="button" id="tWide" aria-label="ขยายช่องพิมพ์และเปิดตัวช่วยเขียนบทต่อ" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 9 4 4 9 4"/><polyline points="20 9 20 4 15 4"/><polyline points="4 15 4 20 9 20"/><polyline points="20 15 20 20 15 20"/></svg><span id="tWideL">ขยาย</span></button></div>
+  <div class="tools"><button type="button" id="tAct" aria-label="ครอบการกระทำด้วยดอกจัน">* *</button><button type="button" id="tSay" aria-label="ครอบบทพูดด้วยเครื่องหมายคำพูด">“ ”</button><button type="button" id="tSkip" aria-label="ไปต่อ ให้เรื่องดำเนินต่อ"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="5 6 11 12 5 18"/><polyline points="12 6 18 12 12 18"/></svg><span>ไปต่อ</span></button><button type="button" id="tSug" aria-haspopup="dialog" aria-label="แนะนำบท ให้เอไอเสนอบทตอบของผู้เล่น"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span>แนะนำบท</span></button><button type="button" id="tWrite" aria-label="ช่วยเขียนข้อความ เอไอเขียนบทต่อไปของผู้เล่นใส่ช่องพิมพ์ทันที" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19l-4 1z"/><path d="M19 14v4M17 16h4"/></svg></button><span class="sp"></span><button type="button" id="tWide" aria-label="ขยายช่องพิมพ์และเปิดตัวช่วยเขียนบทต่อ" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 9 4 4 9 4"/><polyline points="20 9 20 4 15 4"/><polyline points="4 15 4 20 9 20"/><polyline points="20 15 20 20 15 20"/></svg><span id="tWideL">ขยาย</span></button></div>
   <section class="aihelp" id="aiHelp" hidden aria-label="ให้เอไอช่วยเขียนบทต่อ">
     <h4>ให้เอไอช่วยเขียนบทต่อของคุณ</h4>
     <div class="assist-host" id="aiAsHost"></div><textarea id="aiGuide" rows="2" placeholder="แนวทาง เช่น ให้พลอยเขินแต่ไม่ยอมรับ ตอบสั้นๆ หลบสายตา (เว้นว่างได้ เอไอจะต่อจากข้อความล่าสุดเอง)" aria-label="แนวทางสำหรับบทต่อ"></textarea>
@@ -2222,6 +2223,34 @@ async function aiWrite(){
   }
 }
 $('aiGo').addEventListener('click', aiWrite);
+/* ---------- ช่วยเขียน (ปุ่มลัด) ---------- */
+let wrCtrl = null, wrPrev = '';
+const wUndo = document.createElement('button'); wUndo.type = 'button'; wUndo.className = 'wundo'; wUndo.textContent = 'ย้อนกลับ'; wUndo.hidden = true; statusEl.after(wUndo);
+wUndo.addEventListener('click', () => { input.value = wrPrev; input.dispatchEvent(new Event('input', { bubbles:true })); wUndo.hidden = true; flash('ย้อนกลับแล้ว'); });
+input.addEventListener('input', () => { if(!wrCtrl) wUndo.hidden = true; });
+async function wrQuick(){
+  const b = $('tWrite');
+  if(wrCtrl){ wrCtrl.abort(); return; }
+  const draft = input.value.trim(); wrPrev = input.value; wrCtrl = new AbortController(); const my = wrCtrl;
+  b.setAttribute('aria-pressed', 'true'); b.setAttribute('aria-label', 'หยุดการเขียน'); wUndo.hidden = true; statusEl.textContent = 'เอไอกำลังเขียน… กดปุ่มปากกาอีกครั้งเพื่อหยุด';
+  let ok = false;
+  try{
+    const sample = await getSample(); if(!sample) throw { code:'unavailable', message:'หน้านี้ยังเรียก Claude ไม่ได้' };
+    let acc = '';
+    const res = await sample(aiPrompt('', draft), { signal:my.signal, cache:false, onText: ({ text }) => { acc = text; input.value = aiClean(text); } });
+    const tx = aiClean((res && res.text) || acc); if(!tx) throw { message:'ไม่ได้ข้อความกลับมา' };
+    input.value = tx; ok = true; input.focus(); input.scrollTop = 0;
+  }catch(e){
+    if(e && e.name === 'AbortError'){ ok = !!input.value && input.value !== wrPrev; if(!ok) input.value = wrPrev; flash('หยุดแล้ว'); }
+    else { input.value = wrPrev; flash(extractError(e).replace('กดรีเจนอีกครั้ง', 'ลองอีกครั้ง').replace('ลองกดรีเจนอีกครั้ง', 'ลองอีกครั้ง')); }
+  }finally{
+    wrCtrl = null; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', 'ช่วยเขียนข้อความ เอไอเขียนบทต่อไปของผู้เล่นใส่ช่องพิมพ์ทันที');
+    input.dispatchEvent(new Event('input', { bubbles:true })); wUndo.hidden = !(wrPrev !== input.value);
+    if(ok && !statusEl.textContent.includes('แล้ว')) statusEl.textContent = 'Ctrl + Enter เพื่อส่ง';
+  }
+}
+$('tWrite').addEventListener('click', wrQuick);
+
 $('aiUndo').addEventListener('click', () => { input.value = aiPrev; $('aiUndo').hidden = true; $('aiState').textContent = 'ย้อนกลับแล้ว'; });
 $('btnExitRead').addEventListener('click', () => { state.settings.readMode = false; save(); render(true); });
 
