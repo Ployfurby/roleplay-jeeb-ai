@@ -43,6 +43,23 @@ body.cexp .composer .aihelp .seg button{padding:3px 10px !important}
 body.cexp .composer .aihelp #aiGo{padding:6px 14px !important;white-space:nowrap}
 body.cexp .composer #input{min-height:34vh !important;min-height:34dvh !important;max-height:46vh !important;max-height:46dvh !important}
 </style>
+<style id="msCss">
+.stfull{flex-wrap:wrap}
+.stchip.ready{border-color:var(--accent)}
+.stchip.due{border-color:#d9716b}
+.msdots{display:inline-flex;gap:3px;align-items:center}
+.msdots svg{width:9px;height:9px}
+.msf{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.msf label{font-size:13px;color:var(--muted)}
+.msf input{padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;min-width:0}
+.msr{display:flex;gap:8px}.msr .msf{flex:1 1 0;min-width:0}
+.msf input{width:100%;box-sizing:border-box}
+#msVeil .stbtns button{flex:1 1 28%;padding:10px 6px}
+#msVeil .stbtns .pri{flex:1 1 100%;order:9}
+.msinfo{font-size:13px;color:var(--muted);margin:4px 0 6px}
+#msVeil .stsheet{max-height:88vh;overflow:auto}
+#msVeil .stbtns{flex-wrap:wrap}
+</style>
 </head>
 <body>
 <div class="app" id="app">
@@ -82,6 +99,8 @@ body.cexp .composer #input{min-height:34vh !important;min-height:34dvh !importan
   <div class="stfull" id="stFull">
     <button class="stchip" id="stChar" type="button" aria-label="แก้สภาพตัวละคร"><span class="vi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></svg></span><span class="stt" id="stCharT"></span></button>
     <button class="stchip" id="stRel" type="button" aria-label="แก้สถานะความสัมพันธ์"><span class="vi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.6"/><circle cx="15" cy="12" r="5.6"/></svg></span><span class="stt" id="stRelT"></span></button>
+    <button class="stchip" id="stSup" type="button" aria-label="ตัวนับตัวละครสมทบ" style="display:none"><span class="vi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8.5" r="3"/><circle cx="16" cy="9.5" r="2.5"/><path d="M3 19c0-3.2 2.5-5.4 5.5-5.4S14 15.8 14 19"/><path d="M14.5 14.2c3-.5 6 1.4 6 4.8"/></svg></span><span class="stt msdots" id="stSupT"></span></button>
+    <button class="stchip" id="stMs" type="button" aria-label="จัดการภารกิจ" style="display:none"><span class="vi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4"/><path d="M6 5h11l-2.5 3.5L17 12H6"/></svg></span><span class="stt" id="stMsT"></span></button>
     <button class="sthide" id="stHide" type="button" aria-label="ซ่อนแถบสถานะ">▲</button>
   </div>
   <button class="stmini" id="stMini" type="button" aria-label="แสดงแถบสถานะ"><span class="stdot" id="stDot" hidden></span><span id="stMiniT"></span><span class="stcar">▾</span></button>
@@ -857,7 +876,7 @@ function normalize(o){
     o.msgs = cleanMsgs(o.msgs);
     if(!o.createdAt) o.createdAt = Date.now(); if(!Array.isArray(o.days)) o.days = []; if(!Array.isArray(o.support)) o.support = [];
     o.summary = (o.summary && typeof o.summary.text==='string') ? { text:o.summary.text, upto:Math.max(0, o.summary.upto|0) } : { text:'', upto:0 };
-    if(!Array.isArray(o.notes)) o.notes = []; o.noteCfg = { cap:13000, scenes:3, raw:30, ...(o.noteCfg || {}) }; if(o.noteCfg.cap === 1500) o.noteCfg.cap = 13000; o.coveredId = o.coveredId || ''; o.draft = o.draft || null; o.snooze = o.snooze | 0; o.status = stNorm(o.status);
+    if(!Array.isArray(o.notes)) o.notes = []; o.noteCfg = { cap:13000, scenes:3, raw:30, ...(o.noteCfg || {}) }; if(o.noteCfg.cap === 1500) o.noteCfg.cap = 13000; o.coveredId = o.coveredId || ''; o.draft = o.draft || null; o.snooze = o.snooze | 0; o.status = stNorm(o.status); o.mission = msNorm(o.mission); o.supN = (typeof o.supN === "number" && o.supN >= 0 && o.supN <= 6) ? (o.supN | 0) : 3; o.bonus = { r: (o.bonus && +o.bonus.r) || 0, c: (o.bonus && +o.bonus.c) || 0 }; o.msEnd = (o.msEnd && typeof o.msEnd.t === "string") ? { t: o.msEnd.t.slice(0, 300), at: o.msEnd.at | 0 } : null;
     if(!o.notes.length && o.summary.text.trim()){
       const k = Math.min(o.summary.upto | 0, o.msgs.length); let cid = ''; if(k > 0){ o.msgs[k-1].id = o.msgs[k-1].id || uid(); cid = o.msgs[k-1].id; }
       o.notes.push({ id:uid(), kind:'legacy', text:o.summary.text.trim().slice(0, 900), meta:'', on:true, pin:false, at:Date.now(), ids:null, fp:null }); o.coveredId = cid; o.summary = { text:'', upto:0 };
@@ -1012,6 +1031,7 @@ function startVal(list, name){ const x = list.find(l => l[0]===name); return x ?
 function relNow(){
   const s = state.settings; let r = startVal(ROM, s.romStart), c = startVal(CLO, s.cloStart);
   state.msgs.forEach(m => { if(m.role==='assistant'){ const t = metaOf(m); r += t.dr||0; c += t.dc||0; r = Math.max(ROM_MIN, Math.min(ROM_MAX, r)); c = Math.max(CLO_MIN, Math.min(CLO_MAX, c)); } });
+  if(state.bonus){ r = Math.max(ROM_MIN, Math.min(ROM_MAX, r + (state.bonus.r || 0))); c = Math.max(CLO_MIN, Math.min(CLO_MAX, c + (state.bonus.c || 0))); }
   return { r, c };
 }
 function updateRel(){
@@ -1025,6 +1045,147 @@ function updateRel(){
   $('cBar').style.width = ((c-CLO_MIN)/(CLO_MAX-CLO_MIN)*100) + '%';
 }
 
+
+/* ---------- ภารกิจ + ตัวนับสมทบ ---------- */
+const TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+function dayOf(text){
+  const first = String(text || '').replace(/^\s+/, '').split('\n')[0]; if(!first.includes('|')) return null;
+  const m = first.match(/(\d{1,2})\s*(ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)\s*(\d{3,4})/); if(!m) return null;
+  const d = new Date(Date.UTC(2000, TH_M.indexOf(m[2]), +m[1])); d.setUTCFullYear(+m[3]); return Math.floor(d.getTime() / 86400000);
+}
+function curDay(){ for(let i = state.msgs.length - 1; i >= 0; i--){ const m = state.msgs[i]; if(m.role === 'assistant'){ const d = dayOf(textOf(m)); if(d != null) return d; } } return null; }
+function msClean(v, n){ return String(v == null ? '' : v).replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n).trim(); }
+function msRew(x){ x = x || {}; return { c: Math.max(0, Math.min(600, parseInt(x.c, 10) || 0)), r: Math.max(0, Math.min(300, parseInt(x.r, 10) || 0)), t: msClean(x.t, 60) }; }
+function msNorm(x){
+  if(!x || typeof x !== 'object') return null; const name = msClean(x.name, 40), days = Math.max(0, Math.min(60, parseInt(x.days, 10) || 0)); if(!name || days < 1) return null;
+  return { name, sum: msClean(x.sum, 120), days, base: (typeof x.base === 'number' && isFinite(x.base)) ? x.base : null, man: Math.max(0, parseInt(x.man, 10) || 0), rew: msRew(x.rew) };
+}
+function msProp(p){
+  if(!p) return null;
+  if(p.kind === 'end'){ return state.mission ? { kind:'end', res:p.res === 'ok' ? 'ok' : 'fail', done:false } : null; }
+  if(state.mission) return null;
+  const n = msNorm(p); return n ? { kind:'new', name:n.name, sum:n.sum, days:n.days, rew:n.rew, done:false } : null;
+}
+function msElapsed(){ const m = state.mission; if(!m) return 0; const cd = curDay(); if(m.base != null && cd != null) return Math.max(0, cd - m.base); return m.man | 0; }
+function msLeft(){ const m = state.mission; return m ? m.days - msElapsed() : 0; }
+function msPending(){ const i = state.msgs.length - 1, m = state.msgs[i]; if(!m || m.role !== 'assistant') return null; const t = metaOf(m); return (t.ms && !t.ms.done) ? { m, t: t.ms } : null; }
+function msAccept(t){ state.mission = msNorm({ name:t.name, sum:t.sum, days:t.days, base:curDay(), man:0, rew:t.rew }); t.done = true; t.ok = true; save(); render(true); }
+function msDismiss(t){ t.done = true; t.ok = false; save(); render(true); }
+async function msFinish(res, byUser){
+  const m = state.mission; if(!m) return;
+  if(res === 'ok' && (m.rew.c || m.rew.r)){
+    if(await confirmBox('รับรางวัล: สนิท +' + m.rew.c + ' โรแมนติก +' + m.rew.r + ' ?')){ const bo = state.bonus || { r:0, c:0 }; state.bonus = { r: (bo.r || 0) + m.rew.r, c: (bo.c || 0) + m.rew.c }; }
+  }
+  const lab = res === 'ok' ? 'สำเร็จ' : res === 'fail' ? 'ไม่สำเร็จ' : 'ถูกผู้เล่นยกเลิก';
+  state.msEnd = { t: 'ภารกิจ “' + m.name + '” จบแล้ว ผล: ' + lab + (res === 'ok' && m.rew.t ? ' รางวัลเนื้อเรื่อง: ' + m.rew.t : '') + ' ห้ามเล่นภารกิจนี้ต่อและห้ามขึ้นภารกิจใหม่เอง', at: state.msgs.length };
+  state.mission = null; save(); closeMission(); render(true); updateRel();
+}
+function mkMsProp(m){
+  const box = document.createElement('div'); box.className = 'stprop';
+  const add = (txt, cls) => { const d = document.createElement('div'); d.className = cls || 'stl'; d.textContent = txt; box.appendChild(d); };
+  const btn = (lab, fn, pri) => { const b = document.createElement('button'); b.type = 'button'; if(pri) b.className = 'pri'; b.textContent = lab; b.onclick = fn; return b; };
+  const t = metaOf(m).ms;
+  if(t && !t.done){
+    const h = document.createElement('div'); h.innerHTML = '<b></b>'; box.appendChild(h);
+    if(t.kind === 'new'){
+      h.firstChild.textContent = 'เอไอเสนอภารกิจ: ' + t.name; if(t.sum) add('ทำอะไร: ' + t.sum); add('ระยะเวลา: ' + t.days + ' วัน (นับถอยหลังจากวันที่รับ)');
+      if(t.rew && (t.rew.c || t.rew.r || t.rew.t)) add('รางวัล: ' + [t.rew.c ? 'สนิท +' + t.rew.c : '', t.rew.r ? 'โรแมนติก +' + t.rew.r : '', t.rew.t].filter(Boolean).join(' · '));
+      const a = document.createElement('div'); a.className = 'sta'; a.append(btn('รับภารกิจ', () => msAccept(t), true), btn('ไม่รับ', () => msDismiss(t))); box.appendChild(a); return box;
+    }
+    h.firstChild.textContent = 'เอไอเสนอจบภารกิจ: ' + (t.res === 'ok' ? 'สำเร็จ' : 'ไม่สำเร็จ');
+    const a = document.createElement('div'); a.className = 'sta'; a.append(btn('ยืนยัน', async () => { t.done = true; t.ok = true; await msFinish(t.res); }, true), btn('ปัดทิ้ง', () => msDismiss(t))); box.appendChild(a); return box;
+  }
+  if(state.mission && msLeft() <= 0){
+    const h = document.createElement('div'); h.innerHTML = '<b></b>'; h.firstChild.textContent = 'ภารกิจครบกำหนดแล้ว: ' + state.mission.name; box.appendChild(h);
+    const a = document.createElement('div'); a.className = 'sta';
+    a.append(btn('สำเร็จ', () => msFinish('ok'), true), btn('ไม่สำเร็จ', () => msFinish('fail')), btn('ต่อเวลา +1 วัน', () => { state.mission.days += 1; save(); render(true); })); box.appendChild(a); return box;
+  }
+  return null;
+}
+/* ตัวนับสมทบ */
+function supNames(){ return (state.support || []).filter(x => x && x.name && x.name.trim()); }
+const SUP_AL = { armin:'อาร์มิน', erwin:'เอลวิน', hanji:'ฮันจิ', hange:'ฮันจิ', zoe:'ฮันจิ' };
+function hasSup(text){
+  const sups = supNames(); if(!sups.length) return false; const nrm = (x) => x.replace(/[\s*_]/g, '');
+  return String(text || '').split(/\n[ \t]*\n+/).some(p => { const lm = p.replace(/^\s+/, '').match(/^\**([^\n:：*“"]{1,30}?)\**\s*[:：]/); if(!lm) return false; let l = nrm(lm[1]); if(/^[A-Za-z]/.test(l)){ const k = Object.keys(SUP_AL).find(a => l.toLowerCase().startsWith(a)); if(k) l = SUP_AL[k]; } if(l.length < 2) return false; return sups.some(x => { const n = nrm(x.name); return n === l || n.startsWith(l) || l.startsWith(n); }); });
+}
+function supGap(upto){
+  let g = 0; const end = upto == null ? state.msgs.length : upto;
+  for(let i = end - 1; i >= 0; i--){ const m = state.msgs[i]; if(!m || m.role !== 'assistant') continue; const tx = textOf(m); if(!tx.trim()) continue; if(hasSup(tx)) break; g++; }
+  return g;
+}
+function msTail(upto){
+  const s = state.settings, ch = s.charName, us = s.userName, sp = supNames(), N = state.supN == null ? 3 : state.supN; let r = '';
+  if(sp.length){
+    const names = sp.map(x => x.name.trim()).join('、'), g = supGap(upto);
+    r += ' ตัวละครสมทบ (บังคับ): ' + (N > 0 ? (g >= N - 1 ? 'ข้อความนี้ให้มีสมทบเข้าฉากหนึ่งคนจาก ' + names + ' ตามเหตุที่เข้ากับสถานการณ์ (ถูกถาม มีเรื่องรายงาน หรือมีท่าทีต่อสิ่งที่เกิดขึ้น) พูดหนึ่งถึงสองประโยค แล้วถอยให้ ' + ch + ' กับ ' + us + ' คุยกันต่อ' : 'ข้อความนี้ไม่ต้องมีสมทบพูดหรือทำอะไร ไม่ต้องเอ่ยถึงพวกเขา') : 'ให้สมทบเข้าฉากเมื่อเหมาะสมตามเนื้อเรื่อง ครั้งละไม่เกินหนึ่งคน พูดหนึ่งถึงสองประโยค')
+      + ' ห้ามเขียนการกระทำหรือความรู้สึกของ ' + us + ' รูปแบบของสมทบ: ย่อหน้าของเขาเอง บรรทัดแรกเป็นชื่อภาษาไทยตามที่เขียนในข้อมูลตัวละคร ห้ามใช้ชื่อภาษาอังกฤษ ตามด้วย : เช่น เอลวิน สมิธ: แล้วขึ้นบรรทัดใหม่ เขียน *การกระทำ* และ “บทพูด” ในย่อหน้าเดียวโดยไม่เว้นบรรทัดว่าง เว้นบรรทัดว่างก่อนตัวละครคนถัดไป ห้ามปนไว้ในย่อหน้าของ ' + ch + ' ใช้สรรพนามและคำเรียกตามข้อมูลของแต่ละคน';
+  }
+  const m = state.mission;
+  if(m){
+    const el = msElapsed(), left = Math.max(0, m.days - el);
+    r += ' ภารกิจที่รับ (บังคับ ห้ามเปลี่ยน): ' + m.name + (m.sum ? ' — ' + m.sum : '') + ' ตอนนี้เป็นวันที่ ' + Math.min(m.days, el + 1) + ' จาก ' + m.days + ' วัน เหลืออีก ' + left + ' วัน ห้ามเปลี่ยนเป้าหมายหรือจำนวนวัน ห้ามข้ามวันเกินหนึ่งวันต่อข้อความ ห้ามขึ้นภารกิจใหม่เอง ถ้าภารกิจจบตามเนื้อเรื่อง ให้ปิดท้ายข้อความด้วยป้าย [ภารกิจจบ: สำเร็จ] หรือ [ภารกิจจบ: ไม่สำเร็จ] ถ้ายังไม่จบ ไม่ต้องใส่';
+  } else {
+    r += ' ภารกิจ (บังคับ): ตอนนี้ผู้เล่นยังไม่ได้รับภารกิจ ห้ามพูดว่าภารกิจเริ่มแล้วและห้ามนับวันภารกิจเอง ถ้า ' + ch + ' มอบหรือชวน ' + us + ' ไปภารกิจใหม่ ให้ปิดท้ายข้อความด้วยป้าย [ภารกิจ: ชื่อ=… | ทำ=สรุปไม่เกิน 40 ตัวอักษร | วัน=จำนวนวัน | รางวัล=สนิท+N โรแมนติก+N] (สนิทไม่เกิน 600 โรแมนติกไม่เกิน 300 จะใส่หรือไม่ก็ได้) เพื่อให้ผู้เล่นกดรับ ถ้าไม่ได้มอบภารกิจ ไม่ต้องใส่';
+  }
+  const e = state.msEnd; if(e && upto <= (e.at | 0) + 2) r += ' ' + e.t;
+  return r;
+}
+function updateSupMs(){
+  const sc = $('stSup'), mc = $('stMs'); if(!sc || !mc) return;
+  const sp = supNames(), N = state.supN == null ? 3 : state.supN;
+  if(sp.length && N > 0){
+    const g = supGap(), dot = (on) => '<svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.6" ' + (on ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.4"') + '/></svg>';
+    let h = ''; for(let k = 0; k < N; k++) h += dot(k < Math.min(g, N)); $('stSupT').innerHTML = h; sc.style.display = ''; sc.classList.toggle('ready', g >= N - 1); sc.title = 'สมทบเข้าฉากทุก ' + N + ' ข้อความ';
+  } else sc.style.display = 'none';
+  const m = state.mission;
+  if(m){ const left = msLeft(); $('stMsT').textContent = left > 0 ? 'เหลือ ' + left + ' วัน' : 'ครบกำหนด'; mc.style.display = ''; mc.classList.toggle('due', left <= 0); } else mc.style.display = 'none';
+}
+function supOpen(){
+  const N = state.supN == null ? 3 : state.supN; stEdit = 'sup';
+  $('stShT').textContent = 'ให้ตัวละครสมทบเข้าฉากทุกกี่ข้อความ';
+  $('stNote').dataset.base = 'ใส่เลข 1 ถึง 6 หรือ 0 เพื่อปิดการนับ จุดบนแถบคือจำนวนข้อความที่ผ่านมาตั้งแต่สมทบเข้าฉากครั้งล่าสุด';
+  const inp = $('stInp'); inp.value = String(N); inp.inputMode = 'numeric'; $('stVeil').classList.add('on'); stCheck(); inp.focus(); inp.select();
+}
+/* หน้าจัดการภารกิจ */
+let msVeil = null;
+function closeMission(){ if(msVeil) msVeil.classList.remove('on'); }
+function openMission(){
+  if(!msVeil){ msVeil = document.createElement('div'); msVeil.className = 'stveil'; msVeil.id = 'msVeil'; msVeil.innerHTML = '<div class="stsheet" role="dialog" aria-modal="true"></div>'; document.body.appendChild(msVeil); msVeil.addEventListener('click', (e) => { if(e.target === msVeil) closeMission(); }); }
+  const sh = msVeil.firstChild; sh.textContent = ''; const m = state.mission;
+  const h = document.createElement('h5'); h.textContent = m ? 'จัดการภารกิจ' : 'เพิ่มภารกิจเอง'; sh.appendChild(h);
+  const fld = (label, val, type, max, id) => { const d = document.createElement('div'); d.className = 'msf'; const lb = document.createElement('label'); lb.textContent = label; lb.htmlFor = id; const el = document.createElement('input'); el.type = type || 'text'; el.id = id; el.value = val == null ? '' : val; el.autocomplete = 'off'; if(max) el.maxLength = max; if(type === 'number'){ el.inputMode = 'numeric'; el.min = '0'; } d.append(lb, el); return d; };
+  const cd = curDay();
+  if(m){ const info = document.createElement('div'); info.className = 'msinfo'; const el0 = msElapsed(); info.textContent = 'วันที่ ' + Math.min(m.days, el0 + 1) + ' จาก ' + m.days + ' · เหลือ ' + Math.max(0, m.days - el0) + ' วัน · ' + (m.base != null && cd != null ? 'นับจากวันที่ในเรื่อง' : 'ไม่พบวันที่ในเรื่อง นับตามที่ตั้งเอง'); sh.appendChild(info); }
+  sh.appendChild(fld('ชื่อภารกิจ', m ? m.name : '', 'text', 40, 'ms-name'));
+  sh.appendChild(fld('ทำอะไร (สรุปสั้น)', m ? m.sum : '', 'text', 120, 'ms-sum'));
+  const r1 = document.createElement('div'); r1.className = 'msr'; r1.append(fld('จำนวนวัน', m ? m.days : '', 'number', 2, 'ms-days'), fld('ผ่านไปแล้ว (วัน)', m ? msElapsed() : 0, 'number', 2, 'ms-el')); sh.appendChild(r1);
+  const r2 = document.createElement('div'); r2.className = 'msr'; r2.append(fld('รางวัล สนิท', m ? m.rew.c : 0, 'number', 3, 'ms-rc'), fld('รางวัล โรแมนติก', m ? m.rew.r : 0, 'number', 3, 'ms-rr')); sh.appendChild(r2);
+  sh.appendChild(fld('ข้อความรางวัลเนื้อเรื่อง (ไม่บังคับ)', m ? m.rew.t : '', 'text', 60, 'ms-rt'));
+  const note = document.createElement('div'); note.className = 'msinfo'; note.id = 'ms-note'; note.textContent = 'รางวัลสนิทไม่เกิน 600 โรแมนติกไม่เกิน 300 ต่อภารกิจ และจะบวกให้เมื่อคุณกดยืนยันตอนภารกิจสำเร็จ'; sh.appendChild(note);
+  const bt = document.createElement('div'); bt.className = 'stbtns';
+  const B = (lab, fn, pri) => { const b = document.createElement('button'); b.type = 'button'; if(pri) b.className = 'pri'; b.textContent = lab; b.onclick = fn; bt.appendChild(b); return b; };
+  const val = (id) => document.getElementById(id).value;
+  const readForm = () => ({ name: val('ms-name'), sum: val('ms-sum'), days: val('ms-days'), rew: { c: val('ms-rc'), r: val('ms-rr'), t: val('ms-rt') } });
+  B('ปิด', closeMission);
+  if(m){
+    B('ยกเลิกภารกิจ', async () => { if(await confirmBox('ยกเลิกภารกิจ “' + m.name + '” ? จะไม่ได้รางวัล')) await msFinish('cancel'); });
+    B('จบ: ไม่สำเร็จ', () => msFinish('fail'));
+    B('จบ: สำเร็จ', () => msFinish('ok'));
+    B('เริ่มนับใหม่', () => { const x = state.mission; x.base = curDay(); x.man = 0; save(); closeMission(); render(true); });
+    B('บันทึก', () => {
+      const f = readForm(), n = msNorm({ ...f, base: m.base, man: m.man }); const note2 = document.getElementById('ms-note'); if(!n){ note2.textContent = 'ต้องมีชื่อและจำนวนวันอย่างน้อย 1 วัน'; return; }
+      const el = Math.max(0, parseInt(val('ms-el'), 10) || 0); if(n.base != null && cd != null) n.base = cd - el; else { n.man = el; }
+      state.mission = n; save(); closeMission(); render(true);
+    }, true);
+  } else {
+    B('รับภารกิจ', () => { const f = readForm(), n = msNorm({ ...f, base: cd, man: Math.max(0, parseInt(val('ms-el'), 10) || 0) }); const note2 = document.getElementById('ms-note'); if(!n){ note2.textContent = 'ต้องมีชื่อและจำนวนวันอย่างน้อย 1 วัน'; return; } state.mission = n; save(); closeMission(); render(true); }, true);
+  }
+  sh.appendChild(bt); msVeil.classList.add('on');
+}
+$('stSup').addEventListener('click', supOpen);
+$('stMs').addEventListener('click', openMission);
+
 /* ---------- status bar ---------- */
 function stProp(st){ if(!st) return null; const cur = state.status || stNorm(null); const o = {}; if(st.char && st.char !== cur.char) o.char = st.char; if(st.rel && st.rel !== cur.rel) o.rel = st.rel; return (o.char || o.rel) ? { ...o, done:false } : null; }
 function stPending(){ const i = state.msgs.length - 1, m = state.msgs[i]; if(!m || m.role !== 'assistant') return null; const t = metaOf(m); return (t.st && !t.st.done && (t.st.char || t.st.rel)) ? { m, t: t.st } : null; }
@@ -1032,7 +1193,8 @@ function updateStatus(){
   const el = $('stStrip'); if(!el) return; const stt = state.status = stNorm(state.status);
   el.classList.add('on'); el.classList.toggle('hid', !!stt.hide);
   $('stCharT').textContent = stt.char; $('stRelT').textContent = stt.rel;
-  $('stMiniT').textContent = 'สถานะ · ' + stt.rel; $('stDot').hidden = !stPending();
+  $('stMiniT').textContent = 'สถานะ · ' + stt.rel; $('stDot').hidden = !stPending() && !msPending();
+  try{ updateSupMs(); }catch(e){}
 }
 let stEdit = null;
 function stOpen(kind){
@@ -1042,13 +1204,14 @@ function stOpen(kind){
   const inp = $('stInp'); inp.value = stt[kind]; $('stVeil').classList.add('on'); stCheck(); inp.focus(); inp.select();
 }
 function stCheck(){
+  if(stEdit === 'sup'){ const v = $('stInp').value.replace(/[^0-9]/g, '').slice(0, 1); if(v !== $('stInp').value) $('stInp').value = v; const bad = v === '' || +v > 6; $('stCnt').textContent = ''; $('stInp').parentNode.classList.toggle('bad', bad); $('stOk').disabled = bad; $('stNote').textContent = bad ? 'ใส่เลข 0 ถึง 6' : $('stNote').dataset.base; return; }
   const v = $('stInp').value.replace(/[\r\n]+/g, ' '); if(v !== $('stInp').value) $('stInp').value = v;
   const n = [...v.trim()].length, bad = n > ST_MAX || n === 0;
   $('stCnt').textContent = n + '/' + ST_MAX; $('stInp').parentNode.classList.toggle('bad', bad); $('stOk').disabled = bad;
   $('stNote').textContent = n > ST_MAX ? 'ยาวเกินสถานะ ตัดให้เหลือ ' + ST_MAX + ' ตัวอักษรก่อนบันทึก' : n === 0 ? 'ต้องมีข้อความอย่างน้อยหนึ่งคำ' : $('stNote').dataset.base;
 }
 function stClose(){ $('stVeil').classList.remove('on'); stEdit = null; }
-function stSave(){ if(!stEdit || $('stOk').disabled) return; state.status[stEdit] = stClean($('stInp').value); stClose(); save(); updateStatus(); render(true); }
+function stSave(){ if(!stEdit || $('stOk').disabled) return; if(stEdit === 'sup'){ state.supN = Math.max(0, Math.min(6, parseInt($('stInp').value, 10) || 0)); stClose(); save(); updateStatus(); return; } state.status[stEdit] = stClean($('stInp').value); stClose(); save(); updateStatus(); render(true); }
 function stResolve(ok){ const p = stPending(); if(!p) return; if(ok){ if(p.t.char) state.status.char = stClean(p.t.char); if(p.t.rel) state.status.rel = stClean(p.t.rel); } p.t.done = true; p.t.ok = !!ok; save(); render(true); }
 function mkProp(m){
   const t = metaOf(m).st; if(!t || t.done) return null;
@@ -1071,14 +1234,16 @@ $('stVeil').addEventListener('click', e => { if(e.target === $('stVeil')) stClos
 
 /* ---------- tags from the model ---------- */
 function parseMeta(raw){
-  let t = String(raw), emo = null, dr = 0, dc = 0, st = null;
+  let t = String(raw), emo = null, dr = 0, dc = 0, st = null, ms = null;
   t = t.replace(/\[\s*สถานะ\s*[:：]\s*([^\]\n]*)\]/g, (m, body) => { const o = {}; String(body).split(/[|;；]/).forEach(part => { const k = part.match(/^\s*(สภาพ|ความสัมพันธ์)[^=:：]*[=:：]\s*([\s\S]*)$/); if(!k) return; const v = stClean(k[2]); if(v) o[k[1] === 'สภาพ' ? 'char' : 'rel'] = v; }); if(o.char || o.rel) st = o; return ''; });
+  t = t.replace(/\[\s*ภารกิจจบ\s*[:：]\s*(สำเร็จ|ไม่สำเร็จ|ล้มเหลว)\s*\]/g, (m, r) => { ms = { kind:'end', res: r === 'สำเร็จ' ? 'ok' : 'fail' }; return ''; });
+  t = t.replace(/\[\s*ภารกิจ\s*[:：]\s*([^\]\n]*)\]/g, (m, body) => { const o = { kind:'new', name:'', sum:'', days:0, rew:{ r:0, c:0, t:'' } }; String(body).split(/[|;；]/).forEach(part => { const k = part.match(/^\s*(ชื่อ|ทำ|วัน|รางวัล)[^=:：]*[=:：]\s*([\s\S]*)$/); if(!k) return; const v = k[2].trim(); if(k[1] === 'ชื่อ') o.name = v; else if(k[1] === 'ทำ') o.sum = v; else if(k[1] === 'วัน') o.days = parseInt((v.match(/\d+/) || ['0'])[0], 10) || 0; else { const cc = v.match(/สนิท\s*([+\-−]?\s*\d+)/), rr = v.match(/โรแมนติก\s*([+\-−]?\s*\d+)/); const num = (x) => parseInt(String(x).replace(/[\s−]/g, y => y === '−' ? '-' : ''), 10) || 0; if(cc) o.rew.c = num(cc[1]); if(rr) o.rew.r = num(rr[1]); o.rew.t = v.replace(/(สนิท|โรแมนติก)\s*[+\-−]?\s*\d+/g, '').replace(/[,，]/g, ' ').replace(/\s+/g, ' ').trim(); } }); if(o.name) ms = o; return ''; });
   t = t.replace(/[\[\(（【]\s*(?:ค่า|ความสัมพันธ์|คะแนน)?\s*[:：]?\s*โรแมนติก\s*[:：=]?\s*([+\-−]?\s*\d+)\s*[,，|;/]?\s*(?:และ\s*)?สนิท\s*[:：=]?\s*([+\-−]?\s*\d+)\s*[\]\)）】]/g, (m, a, b) => { dr = parseInt(a.replace(/[\s−]/g, x => x==='−' ? '-' : ''), 10) || 0; dc = parseInt(b.replace(/[\s−]/g, x => x==='−' ? '-' : ''), 10) || 0; return ''; });
   { const emos0 = []; let out = '', last = 0, m; const re = /\[\s*(อารมณ์\s*[:：]\s*)?([^\]\n]+?)\s*\]/g;
     while((m = re.exec(t))){ out += t.slice(last, m.index); last = re.lastIndex; const n = m[2].trim(); if(!m[1] && !state.assets.emotions.some(e => e.name.replace(/\s+/g,'') === n.replace(/\s+/g,''))){ out += m[0]; continue; } if(!emo) emo = n; const pos = out.replace(/\s+$/, '').length; const pv = emos0[emos0.length-1]; if(!(pv && pv.n === n) && emos0.length < 4) emos0.push({ n, pos }); }
     out += t.slice(last); t = out; var emosOut = emos0; }
   t = t.replace(/\s*\[[^\]]*$/, '').replace(/\s+$/, '');
-  return { clean: t, emo, emos: emosOut, st, dr: Math.max(-150, Math.min(250, dr)), dc: Math.max(-150, Math.min(250, dc)) };
+  return { clean: t, emo, emos: emosOut, st, ms, dr: Math.max(-150, Math.min(250, dr)), dc: Math.max(-150, Math.min(250, dc)) };
 }
 function emoItem(name){
   if(!name) return null; const n = name.replace(/\s+/g,'');
@@ -1145,7 +1310,7 @@ function renderRich(box, text, stk){
 }
 
 /* ---------- theme / icons / background ---------- */
-const ICONS = {"chat": "<path d=\"M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3v-3H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z\"/>", "plus": "<path d=\"M12 5v14M5 12h14\"/>", "copy": "<rect x=\"8\" y=\"8\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2\"/>", "trash": "<path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3\"/>", "id": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><circle cx=\"9\" cy=\"11\" r=\"2\"/><path d=\"M6 16c.6-1.6 1.8-2 3-2s2.4.4 3 2M14 10h4M14 14h4\"/>", "pin": "<path d=\"M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z\"/><circle cx=\"12\" cy=\"10\" r=\"2\"/>", "image": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"M4 18l5-5 4 4 3-3 4 4\"/>", "link": "<path d=\"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1\"/>", "cloud": "<path d=\"M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 9a4 4 0 0 1 .5 8H7z\"/>", "users": "<circle cx=\"9\" cy=\"9\" r=\"3\"/><path d=\"M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5\"/><circle cx=\"17\" cy=\"8\" r=\"2.4\"/><path d=\"M17 14c2.5 0 4 1.4 4 4\"/>", "book": "<path d=\"M4 5a2 2 0 0 1 2-1h6v16H6a2 2 0 0 0-2 1V5zM20 5a2 2 0 0 0-2-1h-6v16h6a2 2 0 0 1 2 1V5z\"/>", "heart": "<path d=\"M12 20.5s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.6c0 5.7-7.5 10.3-7.5 10.3z\"/>", "smile": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8.5 14c1 1.5 2 2 3.5 2s2.5-.5 3.5-2\"/><circle cx=\"9\" cy=\"10\" r=\".6\"/><circle cx=\"15\" cy=\"10\" r=\".6\"/>", "ban": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M5.6 5.6l12.8 12.8\"/>", "gear": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1\"/>", "globe": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18\"/>", "paw": "<ellipse cx=\"6.5\" cy=\"10\" rx=\"2\" ry=\"2.6\"/><ellipse cx=\"10.5\" cy=\"6\" rx=\"2\" ry=\"2.6\"/><ellipse cx=\"15.5\" cy=\"6\" rx=\"2\" ry=\"2.6\"/><ellipse cx=\"19.5\" cy=\"10\" rx=\"2\" ry=\"2.6\"/><path d=\"M12.5 11c-3 0-6 3-6 5.5 0 2 1.8 2.4 3.7 1.9 1.4-.4 2.8-.4 4.2 0 1.9.5 3.7.1 3.7-1.9 0-2.5-3-5.5-5.6-5.5z\"/>", "pencil": "<path d=\"M4 20l1-4L16 5l3 3L8 19l-4 1zM14 7l3 3\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4\"/>", "moon": "<path d=\"M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z\"/>", "menu": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>", "palette": "<path d=\"M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2-.5-1 0-2 1.5-2h2a3 3 0 0 0 3-3c0-5-4-9-8-9z\"/><circle cx=\"8\" cy=\"11\" r=\"1\"/><circle cx=\"12\" cy=\"7.5\" r=\"1\"/><circle cx=\"16\" cy=\"11\" r=\"1\"/>", "skip": "<polyline points=\"5 6 11 12 5 18\"/><polyline points=\"12 6 18 12 12 18\"/>", "expand": "<polyline points=\"4 9 4 4 9 4\"/><polyline points=\"20 9 20 4 15 4\"/><polyline points=\"4 15 4 20 9 20\"/><polyline points=\"20 15 20 20 15 20\"/>"}, FILLED_ICONS = ['paw'], VEC = {"💬": "chat", "➕": "plus", "📋": "copy", "🗑": "trash", "🪪": "id", "📍": "pin", "🖼": "image", "🔗": "link", "🧠": "cloud", "👥": "users", "📖": "book", "💞": "heart", "🙂": "smile", "🚫": "ban", "⚙": "gear", "🌐": "globe", "❤": "heart", "🤝": "paw", "😐": "smile", "💓": "heart", "💍": "heart", "✎": "pencil", "🎨": "palette"};
+const ICONS = {"flag": "<path d=\"M6 21V4\"/><path d=\"M6 5h11l-2.5 3.5L17 12H6\"/>", "chat": "<path d=\"M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3v-3H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z\"/>", "plus": "<path d=\"M12 5v14M5 12h14\"/>", "copy": "<rect x=\"8\" y=\"8\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2\"/>", "trash": "<path d=\"M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3\"/>", "id": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><circle cx=\"9\" cy=\"11\" r=\"2\"/><path d=\"M6 16c.6-1.6 1.8-2 3-2s2.4.4 3 2M14 10h4M14 14h4\"/>", "pin": "<path d=\"M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z\"/><circle cx=\"12\" cy=\"10\" r=\"2\"/>", "image": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"M4 18l5-5 4 4 3-3 4 4\"/>", "link": "<path d=\"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1\"/>", "cloud": "<path d=\"M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 9a4 4 0 0 1 .5 8H7z\"/>", "users": "<circle cx=\"9\" cy=\"9\" r=\"3\"/><path d=\"M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5\"/><circle cx=\"17\" cy=\"8\" r=\"2.4\"/><path d=\"M17 14c2.5 0 4 1.4 4 4\"/>", "book": "<path d=\"M4 5a2 2 0 0 1 2-1h6v16H6a2 2 0 0 0-2 1V5zM20 5a2 2 0 0 0-2-1h-6v16h6a2 2 0 0 1 2 1V5z\"/>", "heart": "<path d=\"M12 20.5s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.6c0 5.7-7.5 10.3-7.5 10.3z\"/>", "smile": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8.5 14c1 1.5 2 2 3.5 2s2.5-.5 3.5-2\"/><circle cx=\"9\" cy=\"10\" r=\".6\"/><circle cx=\"15\" cy=\"10\" r=\".6\"/>", "ban": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M5.6 5.6l12.8 12.8\"/>", "gear": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1\"/>", "globe": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18\"/>", "paw": "<ellipse cx=\"6.5\" cy=\"10\" rx=\"2\" ry=\"2.6\"/><ellipse cx=\"10.5\" cy=\"6\" rx=\"2\" ry=\"2.6\"/><ellipse cx=\"15.5\" cy=\"6\" rx=\"2\" ry=\"2.6\"/><ellipse cx=\"19.5\" cy=\"10\" rx=\"2\" ry=\"2.6\"/><path d=\"M12.5 11c-3 0-6 3-6 5.5 0 2 1.8 2.4 3.7 1.9 1.4-.4 2.8-.4 4.2 0 1.9.5 3.7.1 3.7-1.9 0-2.5-3-5.5-5.6-5.5z\"/>", "pencil": "<path d=\"M4 20l1-4L16 5l3 3L8 19l-4 1zM14 7l3 3\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4\"/>", "moon": "<path d=\"M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z\"/>", "menu": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>", "palette": "<path d=\"M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2-.5-1 0-2 1.5-2h2a3 3 0 0 0 3-3c0-5-4-9-8-9z\"/><circle cx=\"8\" cy=\"11\" r=\"1\"/><circle cx=\"12\" cy=\"7.5\" r=\"1\"/><circle cx=\"16\" cy=\"11\" r=\"1\"/>", "skip": "<polyline points=\"5 6 11 12 5 18\"/><polyline points=\"12 6 18 12 12 18\"/>", "expand": "<polyline points=\"4 9 4 4 9 4\"/><polyline points=\"20 9 20 4 15 4\"/><polyline points=\"4 15 4 20 9 20\"/><polyline points=\"20 15 20 20 15 20\"/>"}, FILLED_ICONS = ['paw'], VEC = {"🚩": "flag", "💬": "chat", "➕": "plus", "📋": "copy", "🗑": "trash", "🪪": "id", "📍": "pin", "🖼": "image", "🔗": "link", "🧠": "cloud", "👥": "users", "📖": "book", "💞": "heart", "🙂": "smile", "🚫": "ban", "⚙": "gear", "🌐": "globe", "❤": "heart", "🤝": "paw", "😐": "smile", "💓": "heart", "💍": "heart", "✎": "pencil", "🎨": "palette"};
 const FACE_SVG = "<svg viewBox=\"0 0 48 48\" aria-hidden=\"true\"><circle cx=\"24\" cy=\"24\" r=\"22\" fill=\"#FFF8E4\"/><circle cx=\"24\" cy=\"24\" r=\"20\" fill=\"none\" stroke=\"#5A3A2E\" stroke-width=\"1.8\"/><circle cx=\"17.5\" cy=\"27\" r=\"1.7\" fill=\"#5A3A2E\"/><circle cx=\"30.5\" cy=\"27\" r=\"1.7\" fill=\"#5A3A2E\"/><ellipse cx=\"13\" cy=\"32\" rx=\"3.2\" ry=\"2\" fill=\"#F2B8C6\"/><ellipse cx=\"35\" cy=\"32\" rx=\"3.2\" ry=\"2\" fill=\"#F2B8C6\"/><path d=\"M20 33q4 2 8 0\" fill=\"none\" stroke=\"#5A3A2E\" stroke-width=\"1.6\" stroke-linecap=\"round\"/></svg>";
 function vec(name){ const s = document.createElement('span'); s.className = 'vi'; s.innerHTML = '<svg viewBox="0 0 24 24"' + (FILLED_ICONS.includes(name) ? ' class="f"' : '') + ' aria-hidden="true">' + (ICONS[name] || '') + '</svg>'; return s; }
 function vecify(root){ root.querySelectorAll('.qi,.ico,.relico,.rmark,.roundbtn').forEach(e => { if(e.querySelector('.vi')) return; const k = e.textContent.replace(/️/g,'').trim(); if(VEC[k]){ e.textContent = ''; e.appendChild(vec(VEC[k])); } }); }
@@ -1286,7 +1451,7 @@ function buildMsg(m, i){
     if(m.role==='user') acts.appendChild(mkBtn('ส่งใหม่จากข้อความนี้', () => resendFrom(i)));
     if(i>0) acts.appendChild(mkBtn('ลบ', () => delMsg(i), 'del'));
     if(m.role==='assistant' && state.settings.relOn) host.appendChild(mkPts(m));
-    if(m.role==='assistant' && isLast){ const pr = mkProp(m); if(pr) host.appendChild(pr); }
+    if(m.role==='assistant' && isLast){ const pr = mkProp(m); if(pr) host.appendChild(pr); const pm = mkMsProp(m); if(pm) host.appendChild(pm); }
     host.appendChild(acts);
   }
   return wrap;
@@ -1371,11 +1536,9 @@ function buildInput(upto){
   rem += ' มุมการเล่า (บังคับ): ส่วนบรรยายเขียนเป็นบุรุษที่สาม เรียก ' + s.charName + ' ว่า “เขา” หรือชื่อ ห้ามใช้ “ฉัน” ในส่วนบรรยาย ใช้ “ฉัน” ได้เฉพาะในเครื่องหมายคำพูดและความคิดในใจ';
   rem += ' การปิดข้อความ (บังคับ): บทพูดสุดท้ายของ ' + s.charName + ' ในเนื้อเรื่องต้องเป็นคำถามถึง ' + s.userName + ' เสมอ ทุกข้อความ';
   rem += ' จังหวะเวลา (บังคับ): ข้ามเวลาได้เฉพาะช่วงที่ไม่มีเรื่อง เช่น การรอ การเดินทางที่ไม่มีเหตุการณ์ หรือกิจวัตร ห้ามข้ามผ่านเหตุการณ์สำคัญหรือการเตรียมตัวของ ' + s.userName + ' ก่อนเริ่มเหตุการณ์สำคัญใหม่ (ออกเดินทาง ฝึก ภารกิจ พบคนสำคัญ ตัดสินใจเรื่องใหญ่) ให้หยุดที่จุดก่อนเริ่มหนึ่งจังหวะ แล้วเปิดช่องให้ ' + s.userName + ' เตรียมตัวหรือพูดก่อนเสมอ ถ้าไม่แน่ใจว่าควรข้ามไหม ให้ไม่ข้าม ห้ามเปลี่ยนฉากหรือย้ายสถานที่ทันทีข้ามข้อความ ถ้าตัวละครจะพาไปที่ใหม่ ให้ข้อความนี้จบที่การเริ่มย้ายหรือชวนไป (เช่น ลุกขึ้น เปิดประตู บอกว่าจะไปไหน) แล้วเปิดช่องให้ ' + s.userName + ' ตอบหรือตามไปก่อน ข้อความถัดไปจึงค่อยเล่าฉากที่ใหม่ ห้ามให้ข้อความเดียวเริ่มที่หนึ่งแล้วไปจบอีกที่หนึ่ง';
-  rem += ' ตัวละครสมทบ (บังคับ): ถ้าข้อมูลตัวละครมีตัวละครสมทบ ให้พวกเขาเข้าฉากเป็นระยะ ประมาณทุก 3-4 ข้อความให้มีสมทบหนึ่งคนปรากฏตามเหตุที่เข้ากับสถานการณ์ (มาตามหน้าที่ มาแซว มาถามหรือรายงาน) พูดหนึ่งถึงสองประโยคตามนิสัยและคำเรียกของตัวเอง แล้วถอยให้ ' + s.charName + ' กับ ' + s.userName + ' คุยกันต่อ ห้ามเขียนการกระทำหรือความรู้สึกของ ' + s.userName + ' และยังปิดข้อความด้วยบทพูดของ ' + s.charName + ' เหมือนเดิม';
-  rem += ' ตัวละครที่อยู่ในฉาก (บังคับ): ตัวละครสมทบที่อยู่ในฉากหรือห้องนั้นตามเนื้อเรื่อง ต้องมีบทพูด การกระทำ หรือปฏิกิริยาอย่างน้อยหนึ่งอย่างในทุกข้อความ ห้ามให้หายไปเฉยๆ จนกว่าจะมีการออกจากฉากที่เล่าชัดเจน (เดินออก ถูกเรียกไป ถูกสั่งให้ไป) ให้เล่าสั้นๆ ไม่เกินหนึ่งถึงสองประโยคต่อคน และห้ามเขียนการกระทำหรือความรู้สึกของ ' + s.userName + '';
+  rem += msTail(upto);
   rem += ' ความยาวคำตอบ (บังคับ): ตอบกระชับ ไม่เกิน 1,500 อักขระรวมทั้งข้อความ ย่อหน้าสั้นละ 1-2 ประโยค บทพูดแต่ละครั้ง 2-3 ประโยค ไม่คิดวางแผนยืดยาว เขียนคำตอบทันที';
   rem += ' การบรรยาย (บังคับ): ต้นฉากหรือเมื่อย้ายไปสถานที่ใหม่ บรรยายบรรยากาศได้พอเห็นภาพ ไม่เกินสองถึงสามประโยค ข้อความอื่นที่เหลือบรรยายบรรยากาศแค่พอเหมาะ ไม่เกินหนึ่งประโยค และห้ามบรรยายซ้ำสิ่งที่เคยบรรยายไปแล้ว ย่อหน้าบรรยายหนึ่งย่อหน้ามีไม่เกินสองประโยคและไม่เกินหนึ่งถึงสองการกระทำ ไม่ใช้อุปมา ไม่อธิบายความรู้สึกภายใน ให้แสดงผ่านการกระทำ';
-  rem += ' รูปแบบตัวละครสมทบ (บังคับ): เมื่อตัวละครสมทบพูดหรือทำอะไร ให้เขียนเป็นย่อหน้าของเขาเอง บรรทัดแรกเป็นชื่อภาษาไทยตามที่เขียนในข้อมูลตัวละคร ห้ามใช้ชื่อภาษาอังกฤษ แล้วตามด้วย : เช่น เอลวิน สมิธ: จากนั้นขึ้นบรรทัดใหม่ แล้วเขียน *การกระทำ* และ “บทพูด” ในย่อหน้าเดียวกันโดยไม่เว้นบรรทัดว่าง เว้นบรรทัดว่างก่อนตัวละครคนถัดไป ห้ามเขียนการกระทำหรือบทพูดของสมทบปนในย่อหน้าของ ' + s.charName + ' ใช้สรรพนามและคำเรียกตามข้อมูลตัวละครของแต่ละคน';
   if(regenNote) rem += ' คำขอแก้ของผู้เล่นสำหรับการเขียนใหม่รอบนี้ (ให้ทำตามข้อนี้เป็นอันดับแรก): ' + regenNote;
   if(last.role === 'user' && rem.trim()) last.content += '\n\n(ooc: ' + S(rem).trim() + ')';
   return out;
@@ -1432,7 +1595,7 @@ function extractError(e){
   if(c==='rate_limited') return 'ใช้ถึงขีดจำกัดชั่วคราวแล้ว รอสักครู่แล้วกดรีเจนอีกครั้ง';
   return 'ตอบไม่สำเร็จ ลองกดรีเจนอีกครั้ง' + (e && e.message ? ' (' + String(e.message).slice(0,120) + ')' : '');
 }
-function setMeta(msg, p){ if(!Array.isArray(msg.meta)) msg.meta = []; msg.meta[msg.idx] = { emo:p.emo, emos:p.emos || [], dr:p.dr, dc:p.dc, st: stProp(p.st) }; }
+function setMeta(msg, p){ if(!Array.isArray(msg.meta)) msg.meta = []; msg.meta[msg.idx] = { emo:p.emo, emos:p.emos || [], dr:p.dr, dc:p.dc, st: stProp(p.st), ms: msProp(p.ms) }; }
 /* ---------- ปุ่มลัดช่วยเขียน (ใช้ซ้ำหลายช่อง) ---------- */
 const AS_SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>';
 const AS_MODES = {
@@ -1913,6 +2076,7 @@ function drawChatSet(){
   row(g1, '🖼️', 'รูปภาพ (โปรไฟล์และอีโมจิ)', () => openEditor('profile'));
   row(g1, '🔗', 'ความสัมพันธ์และนิสัย', () => openEditor('rel'));
   row(g1, '🧠', 'สรุปเรื่อง', () => openEditor('sum'));
+  row(g1, '🚩', 'จัดการภารกิจ', () => openMission());
   row(g1, '👥', 'ตัวละครสนับสนุน', () => openEditor('support'));
   row(g1, '📖', 'คลังเรื่องเล่า', null, { soon:true });
   c.appendChild(mk('div','sect','ตั้งค่าแชท'));
