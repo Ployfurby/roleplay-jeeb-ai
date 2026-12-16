@@ -2541,6 +2541,7 @@ function homePrompt(st, mode, text, cid){
   const recent = st.msgs.slice(-3).map(m => (m.role === 'user' ? s.userName : s.charName) + ': ' + (m.skip ? '(ข้ามไปต่อเรื่อง)' : textOf(m)).replace(/\s+/g, ' ').slice(0, 260)).join('\n');
   const sm = notesText(st);
   let add = '\n\n=== โหมดคุยเล่นบนหน้าหลัก (แยกจากแชทหลัก) ===\nนี่คือกล่องคำพูดสั้นๆ เหนือหัวของ ' + s.charName + ' บนหน้าหลักของแอป ไม่ใช่ฉากโรลเพลหลัก ผู้เล่นคือ ' + s.userName
+    + '\nรูปแบบของกล่องนี้ (บังคับ ทับกฎรูปแบบแชทหลักทั้งหมด): ห้ามขึ้นบรรทัดวันที่/สถานที่/เวลา ห้ามใช้เครื่องหมาย | ห้ามบรรยายฉากหรือบรรยากาศ ห้ามมีตัวละครสมทบ ต้องมีบทพูด “…” ของ ' + s.charName + ' เสมอ พร้อมการกระทำสั้นๆ ไม่เกินหนึ่งวลี'
     + '\nตอบเป็น ' + s.charName + ' 1-2 ประโยค ไม่เกิน 120 ตัวอักษร เป็นคำพูดตรงๆ ถ้าต้องบรรยายให้ใช้ *…* สั้นๆ ไม่เกินหนึ่งวลี ไม่ใส่ป้าย [อารมณ์] หรือ [ค่า] ไม่ใส่ความคิดในใจ ไม่เขียนการกระทำหรือความรู้สึกของ ' + s.userName + ' และถ้ามีความใกล้ชิดให้ละมุนไม่โจ่งแจ้ง'
     + '\nระดับความสัมพันธ์ตอนนี้: โรแมนติก ' + lvl(ROM, n.r) + ' สนิท ' + lvl(CLO, n.c) + ' (พูดให้เข้ากับระดับนี้ ไม่เกินกว่าที่เป็นอยู่)';
   if(sm) add += '\nสรุปเรื่องที่ผ่านมา: ' + sm;
@@ -2554,7 +2555,14 @@ function homePrompt(st, mode, text, cid){
 function homeClean(raw, st){
   let t = parseMeta(String(raw || '')).clean.replace(/\*\s*💭[\s\S]*?\*/g, '').replace(/\*\s*💭[\s\S]*$/, '').trim();
   t = t.replace(new RegExp('^' + st.settings.charName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[:：]\\s*'), '');
-  return t.length > 220 ? t.slice(0, 220).replace(/\s+\S*$/, '') + '…' : t;
+  let paras = t.split(/\n[ \t]*\n+/).map(x => x.trim()).filter(Boolean);
+  if(paras.length && paras[0].split('\n')[0].includes('|') && paras[0].split('\n')[0].length <= 160){ const rest = paras[0].split('\n').slice(1).join('\n').trim(); paras = rest ? [rest, ...paras.slice(1)] : paras.slice(1); }
+  const cn = st.settings.charName; paras = paras.filter(x => !/^\**[^\n:：*“"]{1,30}?\**\s*[:：]/.test(x) || x.startsWith(cn));
+  if(paras.length) t = paras.join(' ');
+  const segs = t.match(/\*[^*]+\*|“[^”]*”|"[^"]*"|[^*“"]+/g) || [t]; let act = '', say = '', free = '';
+  segs.forEach(x => { const s2 = x.trim(); if(!s2) return; if(s2[0] === '*'){ if(!act) act = '*' + (s2.slice(1, -1).trim().length > 40 ? s2.slice(1, -1).trim().slice(0, 40).replace(/\s+\S*$/, '') + '…' : s2.slice(1, -1).trim()) + '*'; } else if(/^[“"]/.test(s2)){ say += (say ? ' ' : '') + s2; } else free += (free ? ' ' : '') + s2; });
+  t = [act, say || free].filter(Boolean).join(' ').trim();
+  return t.length > 140 ? t.slice(0, 140).replace(/\s+\S*$/, '') + '…' : t;
 }
 async function homeSpeak(mode, text){
   if(homeBusy) return; const cid = homeChar, st = homeState(cid); if(!st) return;
