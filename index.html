@@ -864,7 +864,7 @@ function defSettings(){
   return { ...DEF, gmMode:false, descExt:false, romStart:'เฉยๆ', cloStart:'คนรู้จัก', pastRel:'', traits:{social:'Introvert',empathy:'ไม่แคร์เย็นชา',open:'กลางๆ',loyal:'รักเดียวใจเดียว'}, relOn:true, emoOn:true, readMode:false, unwanted:'', langGuard:false, bg:{ kind:'gingham', dim:35, blur:0 } };
 }
 function defAssets(){ return { profiles:[], mainId:null, emotions: EMO_DEF.map(([e,n]) => ({ id:uid(), emoji:e, name:n, imgId:null })), greetingImg:null, bgImg:null }; }
-function freshState(){ const s = defSettings(); return { v:2, createdAt:Date.now(), days:[], support:[], summary:{ text:'', upto:0 }, notes:[], noteCfg:{ cap:13000, scenes:3, raw:30 }, coveredId:'', draft:null, snooze:0, settings:s, assets:defAssets(), msgs:[ { role:'assistant', alts:[ sub(s.opening, s) ], idx:0 } ] }; }
+function freshState(){ const s = defSettings(); return { v:2, createdAt:Date.now(), days:[], support:[], summary:{ text:'', upto:0 }, notes:[], noteCfg:{ cap:13000, scenes:1, raw:30 }, coveredId:'', draft:null, snooze:0, snoozeSc:0, settings:s, assets:defAssets(), msgs:[ { role:'assistant', alts:[ sub(s.opening, s) ], idx:0 } ] }; }
 function cleanMsgs(arr){
   const out = (arr || []).filter(m => m && (m.role==='user' ? typeof m.text==='string' : Array.isArray(m.alts) && m.alts.length));
   out.forEach(m => { if(m.role==='assistant'){ m.alts = m.alts.map(String); if(!(m.idx>=0 && m.idx<m.alts.length)) m.idx = m.alts.length-1; if(!Array.isArray(m.meta)) m.meta = []; } });
@@ -880,7 +880,7 @@ function normalize(o){
     o.msgs = cleanMsgs(o.msgs);
     if(!o.createdAt) o.createdAt = Date.now(); if(!Array.isArray(o.days)) o.days = []; if(!Array.isArray(o.support)) o.support = [];
     o.summary = (o.summary && typeof o.summary.text==='string') ? { text:o.summary.text, upto:Math.max(0, o.summary.upto|0) } : { text:'', upto:0 };
-    if(!Array.isArray(o.notes)) o.notes = []; o.noteCfg = { cap:13000, scenes:3, raw:30, ...(o.noteCfg || {}) }; if(o.noteCfg.cap === 1500) o.noteCfg.cap = 13000; o.coveredId = o.coveredId || ''; o.draft = o.draft || null; o.snooze = o.snooze | 0; o.status = stNorm(o.status); o.mission = msNorm(o.mission); delete o.supN; o.bonus = { r: (o.bonus && +o.bonus.r) || 0, c: (o.bonus && +o.bonus.c) || 0 }; o.msEnd = (o.msEnd && typeof o.msEnd.t === "string") ? { t: o.msEnd.t.slice(0, 300), at: o.msEnd.at | 0 } : null;
+    if(!Array.isArray(o.notes)) o.notes = []; o.noteCfg = { cap:13000, scenes:1, raw:30, ...(o.noteCfg || {}) }; o.noteCfg.scenes = 1; if(o.noteCfg.cap === 1500) o.noteCfg.cap = 13000; o.coveredId = o.coveredId || ''; o.draft = o.draft || null; o.snooze = o.snooze | 0; o.snoozeSc = o.snoozeSc | 0; o.status = stNorm(o.status); o.mission = msNorm(o.mission); delete o.supN; o.bonus = { r: (o.bonus && +o.bonus.r) || 0, c: (o.bonus && +o.bonus.c) || 0 }; o.msEnd = (o.msEnd && typeof o.msEnd.t === "string") ? { t: o.msEnd.t.slice(0, 300), at: o.msEnd.at | 0 } : null;
     if(!o.notes.length && o.summary.text.trim()){
       const k = Math.min(o.summary.upto | 0, o.msgs.length); let cid = ''; if(k > 0){ o.msgs[k-1].id = o.msgs[k-1].id || uid(); cid = o.msgs[k-1].id; }
       o.notes.push({ id:uid(), kind:'legacy', text:o.summary.text.trim().slice(0, 900), meta:'', on:true, pin:false, at:Date.now(), ids:null, fp:null }); o.coveredId = cid; o.summary = { text:'', upto:0 };
@@ -1639,12 +1639,15 @@ function sceneKey(m){
   return (l.includes('|') && l.length <= 160 && !l.startsWith('*')) ? l.split('|')[0].trim() : null;
 }
 function calcScenes(){
-  ensureIds(); const cov = covIdx(), ms = state.msgs, scenes = []; let start = cov, place = null, turns = 0;
+  ensureIds(); const cov = covIdx(), ms = state.msgs, scenes = []; let start = cov, place = null, day = null;
   for(let i = cov; i < ms.length; i++){
     const m = ms[i];
-    if(m.role === 'assistant'){ const k = sceneKey(m); if(k !== null){ if(place === null) place = k; else if(k !== place && i > start){ scenes.push({ s:start, e:i, place }); start = i; place = k; turns = 0; } } }
-    else turns++;
-    if(m.sceneEnd || (m.role === 'assistant' && turns >= 12)){ scenes.push({ s:start, e:i + 1, place }); start = i + 1; place = null; turns = 0; }
+    if(m.role === 'assistant'){
+      const d = dayOf(textOf(m));
+      if(d !== null){ if(day === null) day = d; else if(d > day && i > start){ scenes.push({ s:start, e:i, place }); start = i; place = null; day = d; } }
+      const k = sceneKey(m); if(k !== null && place === null) place = k;
+    }
+    if(m.sceneEnd){ scenes.push({ s:start, e:i + 1, place }); start = i + 1; place = null; day = null; }
   }
   return { scenes, openStart:start };
 }
@@ -1674,17 +1677,17 @@ function noteSig(a, b){ ensureIds(); return [state.msgs[a].id, state.msgs[b - 1]
 function startSceneDraft(manual){
   if(noteBusy || busy) return; const cfg = state.noteCfg, sc = calcScenes(); let a = covIdx(), b;
   if(manual){
-    if(sc.scenes.length) b = sc.scenes[sc.scenes.length - 1].e; else if(state.msgs.length - 4 > a) b = state.msgs.length - 4; else { noteToast('ยังไม่มีฉากที่จบให้สรุป กด “จบฉากตอนนี้” ก่อน หรือเล่นต่ออีกสักหน่อย'); return; }
-  } else b = sc.scenes[cfg.scenes - 1].e;
+    if(sc.scenes.length) b = sc.scenes[sc.scenes.length - 1].e; else if(state.msgs.length - 4 > a) b = state.msgs.length - 4; else { noteToast('ยังไม่มีวันที่จบให้สรุป กด “จบวันตอนนี้” ก่อน หรือเล่นต่ออีกสักหน่อย'); return; }
+  } else b = sc.scenes[0].e;
   if(b <= a) return; const sig = noteSig(a, b), facts = sceneFacts(a, b);
   const d = state.draft; const reuse = d && d.ids && d.ids[0] === sig[0] && d.ids[1] === sig[1] && d.text;
-  const open = (text) => openNote({ mode:'scene', title:'สรุป ' + (manual ? 'ช่วงที่ผ่านมา' : cfg.scenes + ' ฉากที่ผ่านมา'), sub:'ตรวจสอบว่าสรุปถูกต้อง แก้ไขได้ก่อนกดยืนยัน บอทจะใช้เฉพาะโน๊ตที่ยืนยันแล้ว', facts, text, max:600, confirmLabel:'ยืนยันว่าถูกต้อง', gen:() => genScene(a, b, noteCtrl && noteCtrl.signal),
+  const open = (text) => openNote({ mode:'scene', title:'สรุป ' + (manual ? 'ช่วงที่ผ่านมา' : 'วันที่ผ่านมา'), sub:'ตรวจสอบว่าสรุปถูกต้อง แก้ไขได้ก่อนกดยืนยัน บอทจะใช้เฉพาะโน๊ตที่ยืนยันแล้ว', facts, text, max:600, confirmLabel:'ยืนยันว่าถูกต้อง', gen:() => genScene(a, b, noteCtrl && noteCtrl.signal),
     onConfirm:(t) => {
       const fp = rangeFp(a, b); state.notes.push({ id:uid(), kind:'scene', text:t, meta:facts, on:true, pin:false, at:Date.now(), ids:sig, fp });
-      state.coveredId = sig[1]; state.draft = null; state.snooze = 0; save(); updateRel(); if($('bs').classList.contains('on')) drawTab();
+      state.coveredId = sig[1]; state.draft = null; state.snooze = 0; state.snoozeSc = 0; save(); updateRel(); if($('bs').classList.contains('on')) drawTab();
       if(notesLen() > cfg.cap * 0.7) noteToast('โน๊ตเริ่มเยอะ แนะนำให้กด “สรุปรวมใหญ่” ในหน้าแก้ไขตัวละคร > โน๊ตเรื่อง');
     },
-    onLater:(t) => { state.draft = { ids:sig, text:t || '' }; state.snooze = state.msgs.length + 6; save(); updateRel(); } });
+    onLater:(t) => { state.draft = { ids:sig, text:t || '' }; state.snoozeSc = calcScenes().scenes.length; save(); updateRel(); } });
   if(reuse) open(d.text); else open('');
 }
 function undoMaster(mn){
@@ -1738,17 +1741,17 @@ $('nOk').addEventListener('click', () => { const o = nm, t = $('nTx').value.trim
 document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && $('veilNote').classList.contains('on')) closeNote(true); });
 function checkNotes(){
   if(busy || noteBusy || (nm && $('veilNote').classList.contains('on'))) return;
-  const cfg = state.noteCfg, sc = calcScenes(); if(sc.scenes.length < cfg.scenes) { updateNoteChip(); return; }
-  if(state.msgs.length < (state.snooze || 0)) { updateNoteChip(); return; }
+  const cfg = state.noteCfg, sc = calcScenes(); if(sc.scenes.length < 1) { updateNoteChip(); return; }
+  if(sc.scenes.length <= (state.snoozeSc || 0)) { updateNoteChip(); return; }
   startSceneDraft(false);
 }
 function updateNoteChip(){
   const chip = $('noteChip'); if(!chip) return; const cfg = state.noteCfg, n = calcScenes().scenes.length;
-  const over = notesLen() > cfg.cap; const show = n >= cfg.scenes || over;
-  chip.hidden = !show; chip.textContent = over ? 'โน๊ตเกินเพดาน กดเพื่อสรุปรวม' : 'ครบ ' + n + ' ฉากแล้ว กดเพื่อสรุป';
+  const over = notesLen() > cfg.cap; const show = n >= 1 || over;
+  chip.hidden = !show; chip.textContent = over ? 'โน๊ตเกินเพดาน กดเพื่อสรุปรวม' : 'ครบวันแล้ว กดเพื่อสรุป';
   chip.dataset.k = over ? 'over' : 'scene';
 }
-$('noteChip').addEventListener('click', () => { if($('noteChip').dataset.k === 'over') startMaster(); else { state.snooze = 0; startSceneDraft(false); } });
+$('noteChip').addEventListener('click', () => { if($('noteChip').dataset.k === 'over') startMaster(); else { state.snooze = 0; state.snoozeSc = 0; startSceneDraft(false); } });
 const KEEP = 20, TRIGGER = 28;
 function fixSummary(){ const sm = state.summary; if(sm.upto > state.msgs.length){ sm.text = ''; sm.upto = 0; } }
 async function summarize(keep, signal){
@@ -1912,7 +1915,7 @@ async function createChat(kind){
 async function dupChat(id, fresh){
   if(guard()) return; save();
   const st = loadChat(id); if(!st) return;
-  if(fresh){ st.msgs = [ { role:'assistant', alts:[ sub(st.settings.opening, st.settings) ], idx:0, meta:[] } ]; st.summary = { text:'', upto:0 }; st.notes = []; st.coveredId = ''; st.draft = null; st.snooze = 0; st.createdAt = Date.now(); st.days = []; }
+  if(fresh){ st.msgs = [ { role:'assistant', alts:[ sub(st.settings.opening, st.settings) ], idx:0, meta:[] } ]; st.summary = { text:'', upto:0 }; st.notes = []; st.coveredId = ''; st.draft = null; st.snooze = 0; st.snoozeSc = 0; st.createdAt = Date.now(); st.days = []; }
   const a = st.assets, remap = {};
   const cp = async (oid) => { if(!oid) return null; if(remap[oid]) return remap[oid]; const bl = await getBlob(oid); if(!bl) return null; const nid = uid(); await putImg(nid, bl); remap[oid] = nid; return nid; };
   const np = []; for(const p of a.profiles){ const n = await cp(p.id); if(n) np.push({ id:n }); }
@@ -1999,7 +2002,7 @@ $('clNewLevi').addEventListener('click', () => createChat('levi'));
 $('clNewBlank').addEventListener('click', () => createChat('blank'));
 function newChat(){
   const s = state.settings;
-  state.msgs = [ { role:'assistant', alts:[ sub(s.opening, s) ], idx:0, meta:[] } ]; state.summary = { text:'', upto:0 }; state.notes = []; state.coveredId = ''; state.draft = null; state.snooze = 0;
+  state.msgs = [ { role:'assistant', alts:[ sub(s.opening, s) ], idx:0, meta:[] } ]; state.summary = { text:'', upto:0 }; state.notes = []; state.coveredId = ''; state.draft = null; state.snooze = 0; state.snoozeSc = 0;
   editing.clear(); lastError = ''; save(); render();
 }
 
@@ -2388,15 +2391,15 @@ function tabRel(c){
 }
 function tabSum(c){
   const cfg = state.noteCfg, notes = state.notes;
-  c.appendChild(mk('p','note','โน๊ตเรื่องช่วยให้บอทจำเรื่องที่ผ่านมาโดยไม่ต้องส่งแชทเก่าทั้งหมด ทุก ' + cfg.scenes + ' ฉาก แอปจะร่างสรุปให้คุณยืนยัน บอทใช้เฉพาะโน๊ตที่ยืนยันและเปิดใช้งานเท่านั้น'));
+  c.appendChild(mk('p','note','โน๊ตเรื่องช่วยให้บอทจำเรื่องที่ผ่านมาโดยไม่ต้องส่งแชทเก่าทั้งหมด ทุกครั้งที่ครบวัน แอปจะร่างสรุปให้คุณยืนยัน บอทใช้เฉพาะโน๊ตที่ยืนยันและเปิดใช้งานเท่านั้น'));
   const used = notesLen(), pct = Math.min(100, Math.round(used / cfg.cap * 100));
   const m = mk('div','nmeter'); const mh = mk('div','nmh'); mh.append(mk('b', null, 'โน๊ตที่ใช้งาน'), mk('span', used > cfg.cap ? 'over' : '', used.toLocaleString('en-US') + '/' + cfg.cap.toLocaleString('en-US') + ' ตัวอักษร'));
   const bar = mk('div','nbar'); const fill = mk('i'); fill.style.width = pct + '%'; if(used > cfg.cap) fill.className = 'over'; bar.appendChild(fill); m.append(mh, bar); c.appendChild(m);
   const sceneN = notes.filter(n => n.kind !== 'master' && n.on).length;
-  if(used > cfg.cap * 0.7 || sceneN >= 5) c.appendChild(mk('div','nwarn', used > cfg.cap ? 'โน๊ตที่เปิดอยู่เกินเพดานแล้ว ควรกด “สรุปรวมใหญ่” หรือปิดโน๊ตที่ไม่จำเป็น' : 'โน๊ตเริ่มเยอะ แนะนำให้กด “สรุปรวมใหญ่” เพื่อลดความจำที่ส่งให้บอท'));
-  const sc = calcScenes(); const ci = mk('p','note', 'ฉากที่จบแล้วและยังไม่สรุป: ' + sc.scenes.length + ' ฉาก (ครบ ' + cfg.scenes + ' ฉากจะเด้งให้ยืนยัน)'); c.appendChild(ci);
+  if(used > cfg.cap * 0.7) c.appendChild(mk('div','nwarn', used > cfg.cap ? 'โน๊ตที่เปิดอยู่เกินเพดานแล้ว ควรกด “สรุปรวมใหญ่” หรือปิดโน๊ตที่ไม่จำเป็น' : 'โน๊ตเริ่มเยอะ แนะนำให้กด “สรุปรวมใหญ่” เพื่อลดความจำที่ส่งให้บอท'));
+  const sc = calcScenes(); const ci = mk('p','note', 'วันที่จบแล้วและยังไม่สรุป: ' + sc.scenes.length + ' วัน (ครบวันจะเด้งให้ยืนยัน)'); c.appendChild(ci);
   const r1 = mk('div','srow');
-  const bEnd = mk('button','gbtn','จบฉากตอนนี้'); bEnd.type = 'button';
+  const bEnd = mk('button','gbtn','จบวันตอนนี้'); bEnd.type = 'button';
   const bNow = mk('button','gbtn','สรุปตอนนี้'); bNow.type = 'button';
   const bAdd = mk('button','gbtn','เพิ่มโน๊ต'); bAdd.type = 'button';
   const bMst = mk('button','pbtn','สรุปรวมใหญ่'); bMst.type = 'button';
@@ -2408,12 +2411,11 @@ function tabSum(c){
   bMst.addEventListener('click', () => startMaster());
   const cf = mk('div','srow ncfg');
   const l1 = mk('label', null, 'เพดานตัวอักษร '); const i1 = mk('input'); i1.type = 'number'; i1.min = 500; i1.max = 13000; i1.step = 500; i1.value = cfg.cap; i1.addEventListener('change', () => { cfg.cap = Math.max(500, Math.min(13000, parseInt(i1.value, 10) || 13000)); saveSoon(); drawTab(); }); l1.appendChild(i1);
-  const l2 = mk('label', null, 'สรุปทุก '); const i2 = mk('select'); [2,3,4,5].forEach(v => { const o = mk('option', null, v + ' ฉาก'); o.value = v; if(v === cfg.scenes) o.selected = true; i2.appendChild(o); }); i2.addEventListener('change', () => { cfg.scenes = parseInt(i2.value, 10) || 3; saveSoon(); updateRel(); }); l2.appendChild(i2);
   const l3 = mk('label', null, 'ส่งข้อความล่าสุด '); const i3 = mk('select'); [10,14,20,24,30].forEach(v => { const o = mk('option', null, v + ' ข้อความ'); o.value = v; if(v === (cfg.raw || 30)) o.selected = true; i3.appendChild(o); }); i3.addEventListener('change', () => { cfg.raw = parseInt(i3.value, 10) || 30; saveSoon(); }); l3.appendChild(i3);
-  cf.append(l1, l2, l3); c.appendChild(cf);
+  cf.append(l1, l3); c.appendChild(cf);
   c.appendChild(mk('p','note','ส่งข้อความล่าสุดน้อยลงช่วยประหยัดโทเคน แต่ถ้าฉากที่ยังไม่สรุปยาวเกินจำนวนนี้ ข้อความเก่าสุดจะไม่ถูกส่งให้บอท ควรสรุปฉากให้ทันก่อน'));
   c.appendChild(mk('div','sect','โน๊ตทั้งหมด ' + notes.length));
-  if(!notes.length) c.appendChild(mk('p','note','ยังไม่มีโน๊ต เล่นต่อจนครบ ' + cfg.scenes + ' ฉาก หรือกด “สรุปตอนนี้”'));
+  if(!notes.length) c.appendChild(mk('p','note','ยังไม่มีโน๊ต เล่นต่อจนครบวัน หรือกด “สรุปตอนนี้”'));
   const sel = new Set();
   const act = mk('div','nact'); const bCp = mk('button','gbtn'); const bMg = mk('button','gbtn'); const bDl = mk('button','dbtn'); [bCp, bMg, bDl].forEach(b => b.type = 'button');
   const upd = () => { bCp.textContent = 'คัดลอก (' + sel.size + ')'; bMg.textContent = 'รวมโน๊ต (' + sel.size + ')'; bDl.textContent = 'ลบโน๊ต (' + sel.size + ')'; bCp.disabled = !sel.size; bMg.disabled = sel.size < 2; bDl.disabled = !sel.size; }; upd();
