@@ -99,7 +99,6 @@ body.cexp .composer #input{min-height:34vh !important;min-height:34dvh !importan
   <div class="stfull" id="stFull">
     <button class="stchip" id="stChar" type="button" aria-label="แก้สภาพตัวละคร"><span class="vi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></svg></span><span class="stt" id="stCharT"></span></button>
     <button class="stchip" id="stRel" type="button" aria-label="แก้สถานะความสัมพันธ์"><span class="vi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="5.6"/><circle cx="15" cy="12" r="5.6"/></svg></span><span class="stt" id="stRelT"></span></button>
-    <button class="stchip" id="stSup" type="button" aria-label="ตัวนับตัวละครสมทบ" style="display:none"><span class="vi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8.5" r="3"/><circle cx="16" cy="9.5" r="2.5"/><path d="M3 19c0-3.2 2.5-5.4 5.5-5.4S14 15.8 14 19"/><path d="M14.5 14.2c3-.5 6 1.4 6 4.8"/></svg></span><span class="stt msdots" id="stSupT"></span></button>
     <button class="stchip" id="stMs" type="button" aria-label="จัดการภารกิจ" style="display:none"><span class="vi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4"/><path d="M6 5h11l-2.5 3.5L17 12H6"/></svg></span><span class="stt" id="stMsT"></span></button>
     <button class="sthide" id="stHide" type="button" aria-label="ซ่อนแถบสถานะ">▲</button>
   </div>
@@ -876,7 +875,7 @@ function normalize(o){
     o.msgs = cleanMsgs(o.msgs);
     if(!o.createdAt) o.createdAt = Date.now(); if(!Array.isArray(o.days)) o.days = []; if(!Array.isArray(o.support)) o.support = [];
     o.summary = (o.summary && typeof o.summary.text==='string') ? { text:o.summary.text, upto:Math.max(0, o.summary.upto|0) } : { text:'', upto:0 };
-    if(!Array.isArray(o.notes)) o.notes = []; o.noteCfg = { cap:13000, scenes:3, raw:30, ...(o.noteCfg || {}) }; if(o.noteCfg.cap === 1500) o.noteCfg.cap = 13000; o.coveredId = o.coveredId || ''; o.draft = o.draft || null; o.snooze = o.snooze | 0; o.status = stNorm(o.status); o.mission = msNorm(o.mission); o.supN = (typeof o.supN === "number" && o.supN >= 0 && o.supN <= 6) ? (o.supN | 0) : 3; o.bonus = { r: (o.bonus && +o.bonus.r) || 0, c: (o.bonus && +o.bonus.c) || 0 }; o.msEnd = (o.msEnd && typeof o.msEnd.t === "string") ? { t: o.msEnd.t.slice(0, 300), at: o.msEnd.at | 0 } : null;
+    if(!Array.isArray(o.notes)) o.notes = []; o.noteCfg = { cap:13000, scenes:3, raw:30, ...(o.noteCfg || {}) }; if(o.noteCfg.cap === 1500) o.noteCfg.cap = 13000; o.coveredId = o.coveredId || ''; o.draft = o.draft || null; o.snooze = o.snooze | 0; o.status = stNorm(o.status); o.mission = msNorm(o.mission); delete o.supN; o.bonus = { r: (o.bonus && +o.bonus.r) || 0, c: (o.bonus && +o.bonus.c) || 0 }; o.msEnd = (o.msEnd && typeof o.msEnd.t === "string") ? { t: o.msEnd.t.slice(0, 300), at: o.msEnd.at | 0 } : null;
     if(!o.notes.length && o.summary.text.trim()){
       const k = Math.min(o.summary.upto | 0, o.msgs.length); let cid = ''; if(k > 0){ o.msgs[k-1].id = o.msgs[k-1].id || uid(); cid = o.msgs[k-1].id; }
       o.notes.push({ id:uid(), kind:'legacy', text:o.summary.text.trim().slice(0, 900), meta:'', on:true, pin:false, at:Date.now(), ids:null, fp:null }); o.coveredId = cid; o.summary = { text:'', upto:0 };
@@ -1104,22 +1103,10 @@ function mkMsProp(m){
 }
 /* ตัวนับสมทบ */
 function supNames(){ return (state.support || []).filter(x => x && x.name && x.name.trim()); }
-const SUP_AL = { armin:'อาร์มิน', erwin:'เอลวิน', hanji:'ฮันจิ', hange:'ฮันจิ', zoe:'ฮันจิ' };
-function hasSup(text){
-  const sups = supNames(); if(!sups.length) return false; const nrm = (x) => x.replace(/[\s*_]/g, '');
-  return String(text || '').split(/\n[ \t]*\n+/).some(p => { const lm = p.replace(/^\s+/, '').match(/^\**([^\n:：*“"]{1,30}?)\**\s*[:：]/); if(!lm) return false; let l = nrm(lm[1]); if(/^[A-Za-z]/.test(l)){ const k = Object.keys(SUP_AL).find(a => l.toLowerCase().startsWith(a)); if(k) l = SUP_AL[k]; } if(l.length < 2) return false; return sups.some(x => { const n = nrm(x.name); return n === l || n.startsWith(l) || l.startsWith(n); }); });
-}
-function supGap(upto){
-  let g = 0; const end = upto == null ? state.msgs.length : upto;
-  for(let i = end - 1; i >= 0; i--){ const m = state.msgs[i]; if(!m || m.role !== 'assistant') continue; const tx = textOf(m); if(!tx.trim()) continue; if(hasSup(tx)) break; g++; }
-  return g;
-}
 function msTail(upto){
-  const s = state.settings, ch = s.charName, us = s.userName, sp = supNames(), N = state.supN == null ? 3 : state.supN; let r = '';
+  const sp = supNames(); let r = '';
   if(sp.length){
-    const names = sp.map(x => x.name.trim()).join('、'), g = supGap(upto);
-    r += ' ตัวละครสมทบ (บังคับ): ' + (N > 0 ? (g >= N - 1 ? 'ข้อความนี้เปิดช่องให้สมทบเข้าฉากได้ (' + names + ') ถ้าเข้ากับเหตุการณ์ตอนนี้ ให้เข้ามาแค่คนเดียวและสั้นๆ ถ้าไม่เข้ากับฉาก ไม่ต้องใส่ ปล่อยให้ {{char}} กับ {{user}} คุยกันต่อ' : 'ข้อความนี้ไม่ต้องมีสมทบพูดหรือทำอะไร ไม่ต้องเอ่ยถึงพวกเขา') : 'ให้สมทบเข้าฉากเมื่อเหมาะสมตามเนื้อเรื่อง ครั้งละไม่เกินหนึ่งคน พูดหนึ่งถึงสองประโยค')
-      + ' ห้ามเขียนการกระทำหรือความรู้สึกของ {{user}} รูปแบบของสมทบ: ย่อหน้าของเขาเอง บรรทัดแรกเป็นชื่อภาษาไทยตามที่เขียนในข้อมูลตัวละคร ห้ามใช้ชื่อภาษาอังกฤษ ตามด้วย : เช่น [ชื่อตัวละคร]: แล้วขึ้นบรรทัดใหม่ เขียน *การกระทำ* และ “บทพูด” ในย่อหน้าเดียวโดยไม่เว้นบรรทัดว่าง เว้นบรรทัดว่างก่อนตัวละครคนถัดไป ห้ามปนไว้ในย่อหน้าของ {{char}} ใช้สรรพนามและคำเรียกตามข้อมูลของแต่ละคน';
+    r += ' ตัวละครสมทบ (บังคับ): ให้เข้าฉากเมื่อเหมาะกับเหตุการณ์ ตามบทบาทและนิสัยของแต่ละคนในข้อมูลตัวละคร ไม่ต้องมีทุกข้อความ แต่ถ้าฉากเปิดช่องหรือผ่านไปนานแล้วที่สมทบหายจากเรื่อง ให้โผล่มาบ้าง ครั้งละไม่เกินหนึ่งคนและสั้นๆ แล้วถอยให้ {{char}} กับ {{user}} คุยกันต่อ ห้ามเขียนการกระทำหรือความรู้สึกของ {{user}} รูปแบบของสมทบ: ย่อหน้าของเขาเอง บรรทัดแรกเป็นชื่อภาษาไทยตามที่เขียนในข้อมูลตัวละคร ห้ามใช้ชื่อภาษาอังกฤษ ตามด้วย : เช่น [ชื่อตัวละคร]: แล้วขึ้นบรรทัดใหม่ เขียน *การกระทำ* และ “บทพูด” ในย่อหน้าเดียวโดยไม่เว้นบรรทัดว่าง เว้นบรรทัดว่างก่อนตัวละครคนถัดไป ห้ามปนไว้ในย่อหน้าของ {{char}} ใช้สรรพนามและคำเรียกตามข้อมูลของแต่ละคน';
   }
   const m = state.mission;
   if(m){
@@ -1132,20 +1119,9 @@ function msTail(upto){
   return r;
 }
 function updateSupMs(){
-  const sc = $('stSup'), mc = $('stMs'); if(!sc || !mc) return;
-  const sp = supNames(), N = state.supN == null ? 3 : state.supN;
-  if(sp.length && N > 0){
-    const g = supGap(), dot = (on) => '<svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.6" ' + (on ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.4"') + '/></svg>';
-    let h = ''; for(let k = 0; k < N; k++) h += dot(k < Math.min(g, N)); $('stSupT').innerHTML = h; sc.style.display = ''; sc.classList.toggle('ready', g >= N - 1); sc.title = 'สมทบเข้าฉากทุก ' + N + ' ข้อความ';
-  } else sc.style.display = 'none';
+  const mc = $('stMs'); if(!mc) return;
   const m = state.mission;
   if(m){ const left = msLeft(); $('stMsT').textContent = left > 0 ? 'เหลือ ' + left + ' วัน' : 'ครบกำหนด'; mc.style.display = ''; mc.classList.toggle('due', left <= 0); } else mc.style.display = 'none';
-}
-function supOpen(){
-  const N = state.supN == null ? 3 : state.supN; stEdit = 'sup';
-  $('stShT').textContent = 'ให้ตัวละครสมทบเข้าฉากทุกกี่ข้อความ';
-  $('stNote').dataset.base = 'ใส่เลข 1 ถึง 6 หรือ 0 เพื่อปิดการนับ จุดบนแถบคือจำนวนข้อความที่ผ่านมาตั้งแต่สมทบเข้าฉากครั้งล่าสุด';
-  const inp = $('stInp'); inp.value = String(N); inp.inputMode = 'numeric'; $('stVeil').classList.add('on'); stCheck(); inp.focus(); inp.select();
 }
 /* หน้าจัดการภารกิจ */
 let msVeil = null;
@@ -1183,7 +1159,6 @@ function openMission(){
   }
   sh.appendChild(bt); msVeil.classList.add('on');
 }
-$('stSup').addEventListener('click', supOpen);
 $('stMs').addEventListener('click', openMission);
 
 /* ---------- status bar ---------- */
@@ -1204,14 +1179,13 @@ function stOpen(kind){
   const inp = $('stInp'); inp.value = stt[kind]; $('stVeil').classList.add('on'); stCheck(); inp.focus(); inp.select();
 }
 function stCheck(){
-  if(stEdit === 'sup'){ const v = $('stInp').value.replace(/[^0-9]/g, '').slice(0, 1); if(v !== $('stInp').value) $('stInp').value = v; const bad = v === '' || +v > 6; $('stCnt').textContent = ''; $('stInp').parentNode.classList.toggle('bad', bad); $('stOk').disabled = bad; $('stNote').textContent = bad ? 'ใส่เลข 0 ถึง 6' : $('stNote').dataset.base; return; }
   const v = $('stInp').value.replace(/[\r\n]+/g, ' '); if(v !== $('stInp').value) $('stInp').value = v;
   const n = [...v.trim()].length, bad = n > ST_MAX || n === 0;
   $('stCnt').textContent = n + '/' + ST_MAX; $('stInp').parentNode.classList.toggle('bad', bad); $('stOk').disabled = bad;
   $('stNote').textContent = n > ST_MAX ? 'ยาวเกินสถานะ ตัดให้เหลือ ' + ST_MAX + ' ตัวอักษรก่อนบันทึก' : n === 0 ? 'ต้องมีข้อความอย่างน้อยหนึ่งคำ' : $('stNote').dataset.base;
 }
 function stClose(){ $('stVeil').classList.remove('on'); stEdit = null; }
-function stSave(){ if(!stEdit || $('stOk').disabled) return; if(stEdit === 'sup'){ state.supN = Math.max(0, Math.min(6, parseInt($('stInp').value, 10) || 0)); stClose(); save(); updateStatus(); return; } state.status[stEdit] = stClean($('stInp').value); stClose(); save(); updateStatus(); render(true); }
+function stSave(){ if(!stEdit || $('stOk').disabled) return; state.status[stEdit] = stClean($('stInp').value); stClose(); save(); updateStatus(); render(true); }
 function stResolve(ok){ const p = stPending(); if(!p) return; if(ok){ if(p.t.char) state.status.char = stClean(p.t.char); if(p.t.rel) state.status.rel = stClean(p.t.rel); } p.t.done = true; p.t.ok = !!ok; save(); render(true); }
 function mkProp(m){
   const t = metaOf(m).st; if(!t || t.done) return null;
