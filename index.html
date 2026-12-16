@@ -59,9 +59,13 @@ body.cexp .composer #input{min-height:34vh !important;min-height:34dvh !importan
 .msinfo{font-size:13px;color:var(--muted);margin:4px 0 6px}
 #msVeil .stsheet{max-height:88vh;overflow:auto}
 #msVeil .stbtns{flex-wrap:wrap}
-<style id="msCss">
+.gobot{position:absolute;right:12px;bottom:12px;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--ink);display:grid;place-items:center;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.35);z-index:12;cursor:pointer}
+.gobot[hidden]{display:none}
+.gobot svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tools #tWrite{gap:0}.tools #tWrite[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .wundo{border:0;background:none;color:var(--muted);text-decoration:underline;font:inherit;font-size:13px;padding:0 6px;cursor:pointer}
+</style>
+</head>
 <body>
 <div class="app" id="app">
 <style>
@@ -181,7 +185,7 @@ body.reading .acts,body.reading .composer{display:none}
 .exitread{position:fixed;right:14px;bottom:14px;z-index:5;display:none}
 body.reading .exitread{display:block}
 </style>
-<div class="stage" id="stage"><div class="bgl k-gingham" id="bgl" aria-hidden="true"></div><main class="thread" id="thread" aria-live="polite"></main></div>
+<div class="stage" id="stage"><div class="bgl k-gingham" id="bgl" aria-hidden="true"></div><main class="thread" id="thread" aria-live="polite"></main><button type="button" id="goBot" class="gobot" aria-label="เลื่อนลงล่างสุด" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19h12"/><polyline points="7 10 12 15 17 10"/></svg></button></div>
 <button class="pbtn exitread" id="btnExitRead" type="button">ออกจากโหมดอ่าน</button>
 
 <style>
@@ -2250,6 +2254,14 @@ async function wrQuick(){
   }
 }
 $('tWrite').addEventListener('click', wrQuick);
+/* ---------- ปุ่มลงล่างสุด ---------- */
+function goBotUpdate(){ const g = $('goBot'); if(!g) return; const far = thread.scrollHeight - thread.scrollTop - thread.clientHeight > Math.max(240, thread.clientHeight * 0.5); g.hidden = !far; }
+thread.addEventListener('scroll', goBotUpdate, { passive:true });
+window.addEventListener('resize', goBotUpdate);
+new MutationObserver(() => requestAnimationFrame(goBotUpdate)).observe(thread, { childList:true, subtree:true, characterData:true });
+$('goBot').addEventListener('click', () => { thread.scrollTo({ top:thread.scrollHeight, behavior:'smooth' }); });
+goBotUpdate();
+
 
 $('aiUndo').addEventListener('click', () => { input.value = aiPrev; $('aiUndo').hidden = true; $('aiState').textContent = 'ย้อนกลับแล้ว'; });
 $('btnExitRead').addEventListener('click', () => { state.settings.readMode = false; save(); render(true); });
