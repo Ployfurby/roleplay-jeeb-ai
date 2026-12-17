@@ -883,7 +883,7 @@ function sub(t, s){ const cn = String(s.charName || '').trim() || 'ตัวล�
 
 /* ---------- state ---------- */
 function defSettings(){
-  return { ...DEF, msAuto:true, evOn:false, evLazy:true, gmMode:false, descExt:false, romStart:'เฉยๆ', cloStart:'คนรู้จัก', pastRel:'', traits:{social:'Introvert',empathy:'ไม่แคร์เย็นชา',open:'กลางๆ',loyal:'รักเดียวใจเดียว'}, relOn:true, emoOn:true, readMode:false, unwanted:'', langGuard:false, bg:{ kind:'gingham', dim:35, blur:0 } };
+  return { ...DEF, msIntro:true, msAuto:true, evOn:false, evLazy:true, gmMode:false, descExt:false, romStart:'เฉยๆ', cloStart:'คนรู้จัก', pastRel:'', traits:{social:'Introvert',empathy:'ไม่แคร์เย็นชา',open:'กลางๆ',loyal:'รักเดียวใจเดียว'}, relOn:true, emoOn:true, readMode:false, unwanted:'', langGuard:false, bg:{ kind:'gingham', dim:35, blur:0 } };
 }
 function defAssets(){ return { profiles:[], mainId:null, emotions: EMO_DEF.map(([e,n]) => ({ id:uid(), emoji:e, name:n, imgId:null })), greetingImg:null, bgImg:null }; }
 function freshState(){ const s = defSettings(); return { v:2, createdAt:Date.now(), days:[], support:[], summary:{ text:'', upto:0 }, notes:[], noteCfg:{ cap:13000, scenes:1, raw:30 }, coveredId:'', draft:null, snooze:0, snoozeSc:0, settings:s, assets:defAssets(), msgs:[ { role:'assistant', alts:[ sub(s.opening, s) ], idx:0 } ] }; }
@@ -1098,7 +1098,15 @@ function msProp(p){
 function msElapsed(){ const m = state.mission; if(!m) return 0; const cd = curDay(); if(m.base != null && cd != null) return Math.max(0, cd - m.base); return m.man | 0; }
 function msLeft(){ const m = state.mission; return m ? m.days - msElapsed() : 0; }
 function msPending(){ const i = state.msgs.length - 1, m = state.msgs[i]; if(!m || m.role !== 'assistant') return null; const t = metaOf(m); return (t.ms && !t.ms.done) ? { m, t: t.ms } : null; }
-function msAccept(t){ state.mission = msNorm({ name:t.name, sum:t.sum, days:t.days, base:curDay(), man:0, rew:t.rew }); t.done = true; t.ok = true; save(); render(true); }
+function msAccept(t){
+  state.mission = msNorm({ name:t.name, sum:t.sum, days:t.days, base:curDay(), man:0, rew:t.rew }); t.done = true; t.ok = true;
+  if(state.mission && state.settings.msIntro !== false && !busy){
+    const nm = state.mission.name; introNote = 'ผู้เล่นเพิ่งรับภารกิจ “' + nm + '” รอบนี้เขียนบทเปิดสั้นๆ ไม่เกิน 300 อักขระ ให้ตัวละครสมทบหรือคนในเหตุการณ์เข้ามารายงานเรื่องด่วนของภารกิจนี้ ถ้าไม่เหมาะให้ {{char}} ชี้แจงเอง บอกเป้าหมายในประโยคเดียว แล้วเปิดช่องให้ {{user}} ตอบ ห้ามข้ามเวลา ห้ามเขียนการกระทำหรือความรู้สึกของ {{user}}';
+    state.msgs.push({ role:'user', text:'✅ รับภารกิจ: ' + nm, skip:true, intro:nm });
+    const bot = { role:'assistant', alts:[''], idx:0, meta:[] }; state.msgs.push(bot); editing.clear(); save(); render(true); run(bot); return;
+  }
+  save(); render(true);
+}
 function msDismiss(t){ t.done = true; t.ok = false; state.msGap = curDay(); save(); render(true); }
 async function msFinish(res, byUser){
   const m = state.mission; if(!m) return;
@@ -1110,7 +1118,7 @@ async function msFinish(res, byUser){
   state.msGap = curDay(); state.mission = null; save(); closeMission(); render(true); updateRel();
 }
 /* ---------- อีเวนต์สุ่ม ---------- */
-let evBusy = false, pendEv = null;
+let evBusy = false, pendEv = null, introNote = '';
 const evOn = () => state.settings.evOn === true;
 const evClamp = (v) => Math.max(-60, Math.min(60, parseInt(v, 10) || 0));
 function evRoll(msg){
@@ -1599,7 +1607,7 @@ function buildInput(upto){
   setup += '\n\nเมื่อพร้อมแล้ว ฉากเปิดด้านล่างคือข้อความแรกของ ' + s.charName + ' เล่นต่อจากฉากนั้น';
   const arr = [];
   const from = nt ? Math.min(covIdx(), upto) : 0;
-  for(let k=from;k<upto;k++){ const m = state.msgs[k]; let c = textOf(m); if(m.skip) c = '(ooc: ผู้เล่นขอข้ามไปต่อ ให้เรื่องดำเนินต่อไปข้างหน้าเอง ' + s.charName + ' เป็นฝ่ายเริ่มหรือพาเหตุการณ์ไปต่อ เวลาเดินหน้าได้เล็กน้อยตามธรรมชาติ ห้ามเขียนคำพูด การกระทำ หรือความรู้สึกของ ' + s.userName + ' จบด้วยจังหวะที่เปิดให้ ' + s.userName + ' ตอบ)'; if(!c.trim()) continue; arr.push({ role:m.role, content:c }); }
+  for(let k=from;k<upto;k++){ const m = state.msgs[k]; let c = textOf(m); if(m.intro) c = '(ooc: ผู้เล่นรับภารกิจ “' + m.intro + '” แล้ว)'; else if(m.skip) c = '(ooc: ผู้เล่นขอข้ามไปต่อ ให้เรื่องดำเนินต่อไปข้างหน้าเอง ' + s.charName + ' เป็นฝ่ายเริ่มหรือพาเหตุการณ์ไปต่อ เวลาเดินหน้าได้เล็กน้อยตามธรรมชาติ ห้ามเขียนคำพูด การกระทำ หรือความรู้สึกของ ' + s.userName + ' จบด้วยจังหวะที่เปิดให้ ' + s.userName + ' ตอบ)'; if(!c.trim()) continue; arr.push({ role:m.role, content:c }); }
   let tail = arr;
   const rawCap = Math.max(6, Math.min(30, (state.noteCfg && state.noteCfg.raw) || 30)); if(tail.length > rawCap){ tail = tail.slice(tail.length-rawCap); while(tail.length && tail[0].role!=='assistant') tail.shift(); }
   const out = [{ role:'user', content:setup }, ...tail];
@@ -1622,6 +1630,7 @@ function buildInput(upto){
   rem += ' ตัวประกอบ (บังคับ): คนไม่มีชื่อ เช่น ชาวบ้าน ทหาร มีในฉากได้ เมื่อ {{user}} พูดหรือถามพวกเขา ให้ตอบด้วยบทพูดจริงในข้อความนี้ ครั้งละ 1-2 คน สั้นๆ ห้ามเล่าสรุปแทน ห้ามให้ {{char}} พูดแทน ห้ามเขียนการกระทำหรือความรู้สึกของ {{user}}';
   if(state.settings.evOn === true) rem += ' จุดตัดสินใจ (บังคับ): ถ้าฉากถึงจุดที่ {{user}} ต้องตัดสินใจเรื่องสำคัญ เช่น เลือกทาง รับหรือปฏิเสธ ไว้ใจหรือไม่ ให้ปิดท้ายข้อความด้วยป้าย [ตัดสินใจ] ไม่ใส่ในฉากธรรมดา และไม่ใส่ติดกันหลายข้อความ';
   rem += ' ความยาว (บังคับ): ไม่เกิน 1,500 อักขระ ย่อหน้าละ 1-2 ประโยค บทพูดครั้งละ 2-3 ประโยค บรรยายบรรยากาศเฉพาะต้นฉากหรือย้ายสถานที่ ไม่เกิน 3 ประโยค ไม่บรรยายซ้ำ ไม่ใช้อุปมา ไม่อธิบายความรู้สึกภายใน แสดงผ่านการกระทำ';
+  if(introNote) rem += ' คำสั่งรอบนี้ (ให้ทำตามข้อนี้เป็นอันดับแรก): ' + introNote;
   if(regenNote) rem += ' คำขอแก้ของผู้เล่นสำหรับการเขียนใหม่รอบนี้ (ให้ทำตามข้อนี้เป็นอันดับแรก): ' + regenNote;
   if(last.role === 'user' && rem.trim()) last.content += '\n\n(ooc: ' + S(rem).trim() + ')';
   return out;
@@ -1793,7 +1802,7 @@ async function condenseDeals(lines, signal){
 async function genScene(a, b, signal){
   const sample = await getSample(); if(!sample) throw { code:'unavailable', message:'หน้านี้ยังเรียก Claude ไม่ได้' };
   const s = state.settings; const parts = []; let tot = 0;
-  for(let i = a; i < b; i++){ const m = state.msgs[i]; let t = m.skip ? '(ผู้เล่นขอข้ามไปต่อเรื่อง)' : stripForSum(textOf(m)); if(t.length > 1500) t = t.slice(0, 1500) + '…'; const p = (m.role === 'user' ? s.userName : s.charName) + ': ' + t + '\n\n'; parts.push(p); tot += p.length; }
+  for(let i = a; i < b; i++){ const m = state.msgs[i]; let t = m.skip ? (m.intro ? '(ผู้เล่นรับภารกิจ “' + m.intro + '”)' : '(ผู้เล่นขอข้ามไปต่อเรื่อง)') : stripForSum(textOf(m)); if(t.length > 1500) t = t.slice(0, 1500) + '…'; const p = (m.role === 'user' ? s.userName : s.charName) + ': ' + t + '\n\n'; parts.push(p); tot += p.length; }
   let cut = false; while(tot > 30000 && parts.length > 2){ const k = Math.floor(parts.length / 2); tot -= parts[k].length; parts.splice(k, 1); cut = true; }
   if(cut) parts.splice(Math.floor(parts.length / 2), 0, '(ข้ามบางข้อความช่วงกลาง)\n\n');
   const chunk = parts.join('');
@@ -1948,7 +1957,7 @@ async function summarize(keep, signal){
   const sm = state.summary, end = Math.max(0, state.msgs.length - keep);
   if(end <= sm.upto) return false;
   const s = state.settings;
-  const chunk = state.msgs.slice(sm.upto, end).map(m => (m.role==='user' ? s.userName : s.charName) + ': ' + (m.skip ? '(ข้ามไปต่อเรื่อง)' : textOf(m))).join('\n\n');
+  const chunk = state.msgs.slice(sm.upto, end).map(m => (m.role==='user' ? s.userName : s.charName) + ': ' + (m.skip ? (m.intro ? '(รับภารกิจ “' + m.intro + '”)' : '(ข้ามไปต่อเรื่อง)') : textOf(m))).join('\n\n');
   const ask = 'สรุปเรื่องโรลเพลต่อไปนี้เป็นภาษาไทย ไม่เกิน 600 ตัวอักษร เป็นย่อหน้าเดียว เก็บเฉพาะข้อเท็จจริง: เกิดอะไรขึ้นตามลำดับ วัน-เวลาและสถานที่ล่าสุด ใครอยู่ในฉาก คำสัญญาหรือเรื่องค้างคา ท่าทีและความสัมพันธ์ของ ' + s.charName + ' กับ ' + s.userName + ' ห้ามแต่งเพิ่ม ห้ามใส่ความเห็น ตอบเฉพาะตัวสรุป\n\n' + (sm.text.trim() ? 'สรุปเดิม:\n' + sm.text.trim() + '\n\n' : '') + 'บทสนทนาใหม่:\n' + chunk;
   const res = await sample(ask, { signal, cache:false });
   const t = (res && res.text || '').trim(); if(!t) return false;
@@ -1977,12 +1986,12 @@ async function run(msg){
     if(e && e.text && !msg.alts[msg.idx]){ const p = parseMeta(e.text); msg.alts[msg.idx] = p.clean; setMeta(msg, p); }
   }finally{
     if(raf) cancelAnimationFrame(raf);
-    busy = false; ctrl = null; regenNote = '';
+    busy = false; ctrl = null; regenNote = ''; introNote = '';
     const pv = msg._prev; delete msg._prev;
     if(!msg.alts[msg.idx].trim() && pv){ msg.alts = [pv.a]; msg.meta = [pv.mt || {}]; msg.idx = 0; }
     else if(!msg.alts[msg.idx].trim()){
       if(msg.alts.length > 1){ msg.alts.splice(msg.idx,1); if(Array.isArray(msg.meta)) msg.meta.splice(msg.idx,1); msg.idx = Math.max(0, msg.idx-1); }
-      else { const k = state.msgs.indexOf(msg); if(k>=0) state.msgs.splice(k,1); }
+      else { const k = state.msgs.indexOf(msg); if(k>=0){ state.msgs.splice(k,1); const pu = state.msgs[k - 1]; if(pu && pu.intro) state.msgs.splice(k - 1, 1); } }
     }
     if(state.msgs.includes(msg) && msg.alts[msg.idx] && !lastError) evRoll(msg);
     save(); render(); setTimeout(checkNotes, 600);
@@ -2274,9 +2283,10 @@ function drawChatSet(){
   uwBox.append(ta, mk('small', null, 'บอทจะถูกสั่งไม่ให้ใช้คำเหล่านี้')); g2.appendChild(uwBox);
   toggleRow(g2, '🌐', 'ระบบป้องกันภาษาปน', 'langGuard', null, 'สั่งให้บอทตอบภาษาไทยล้วน');
   toggleRow(g2, '🎮', 'โหมดผู้คุมเกม', 'gmMode', null, 'บอทเล่าเรื่องและคุมตัวละครอื่นทุกตัว เหมือนเกมจีบ');
-  if(s.msAuto === undefined) s.msAuto = true; if(s.evLazy === undefined) s.evLazy = true;
-  c.appendChild(mk('div','sect','สุ่ม / อีเวนต์'));
+  if(s.msIntro === undefined) s.msIntro = true; if(s.msAuto === undefined) s.msAuto = true; if(s.evLazy === undefined) s.evLazy = true;
+  c.appendChild(mk('div','sect','ภารกิจ / ช้อยส์'));
   const g3 = mk('div','grp'); c.appendChild(g3);
+  toggleRow(g3, '📜', 'บทปูทางหลังรับภารกิจ', 'msIntro', null, 'บอทเขียนบทเปิดสั้นๆ หลังกดรับภารกิจ');
   toggleRow(g3, '🚩', 'ชวนภารกิจใหม่อัตโนมัติ', 'msAuto', null, 'บอทเสนอภารกิจเอง เว้น 1 วันในเรื่องหลังภารกิจจบ');
   toggleRow(g3, '🎲', 'ช้อยส์เมื่อถึงจุดตัดสินใจ', 'evOn', null, 'บอทติดป้ายเมื่อฉากต้องตัดสินใจ แล้วมีตัวเลือกพร้อมแต้มเด้งขึ้น');
   if(s.evOn) toggleRow(g3, '💤', 'สร้างตัวเลือกตอนกดเปิดเท่านั้น', 'evLazy', null, 'ประหยัดโควตา เรียกเอไอเมื่อกดดูการ์ด');
@@ -2419,7 +2429,7 @@ let aiCtrl = null, aiPrev = '', aiSize = 'mid';
 $('aiSize').addEventListener('click', (e) => { const b = e.target.closest('button[data-size]'); if(!b) return; aiSize = b.dataset.size; [...$('aiSize').children].forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); });
 function aiPrompt(guide, draft){
   const s = state.settings, S = (t) => sub(t, s), n = state.msgs.length;
-  const recent = state.msgs.slice(Math.max(0, n - 8)).map(m => (m.role === 'user' ? s.userName : s.charName) + ': ' + (m.skip ? '(ข้ามไปต่อเรื่อง)' : textOf(m))).join('\n\n');
+  const recent = state.msgs.slice(Math.max(0, n - 8)).map(m => (m.role === 'user' ? s.userName : s.charName) + ': ' + (m.skip ? (m.intro ? '(รับภารกิจ “' + m.intro + '”)' : '(ข้ามไปต่อเรื่อง)') : textOf(m))).join('\n\n');
   const sm = notesText();
   const len = { short:'สั้น 1-2 ประโยค', mid:'ปานกลาง 3-5 ประโยค', long:'ยาว 6-10 ประโยค' }[aiSize];
   let p = 'คุณเป็นผู้ช่วยเขียนบทโรลเพล หน้าที่คือร่าง "บทต่อไปของผู้เล่น" ให้ผู้เล่นเอาไปแก้และส่งเอง\n'
@@ -2788,7 +2798,7 @@ function homePrompt(st, mode, text, cid){
   const prev = state; let out;
   state = st; try{ out = buildInput(0); } finally{ state = prev; }
   const s = st.settings, n = relOf(st), t = talkOf(cid);
-  const recent = st.msgs.slice(-3).map(m => (m.role === 'user' ? s.userName : s.charName) + ': ' + (m.skip ? '(ข้ามไปต่อเรื่อง)' : textOf(m)).replace(/\s+/g, ' ').slice(0, 260)).join('\n');
+  const recent = st.msgs.slice(-3).map(m => (m.role === 'user' ? s.userName : s.charName) + ': ' + (m.skip ? (m.intro ? '(รับภารกิจ “' + m.intro + '”)' : '(ข้ามไปต่อเรื่อง)') : textOf(m)).replace(/\s+/g, ' ').slice(0, 260)).join('\n');
   const sm = notesText(st);
   let add = '\n\n=== โหมดคุยเล่นบนหน้าหลัก (แยกจากแชทหลัก) ===\nนี่คือกล่องคำพูดสั้นๆ เหนือหัวของ ' + s.charName + ' บนหน้าหลักของแอป ไม่ใช่ฉากโรลเพลหลัก ผู้เล่นคือ ' + s.userName
     + '\nรูปแบบของกล่องนี้ (บังคับ ทับกฎรูปแบบแชทหลักทั้งหมด): ห้ามขึ้นบรรทัดวันที่/สถานที่/เวลา ห้ามใช้เครื่องหมาย | ห้ามบรรยายฉากหรือบรรยากาศ ห้ามมีตัวละครสมทบ ต้องมีบทพูด “…” ของ ' + s.charName + ' เสมอ พร้อมการกระทำสั้นๆ ไม่เกินหนึ่งวลี'
@@ -2886,7 +2896,7 @@ function drawSugChoices(){
 }
 function sugPrompt(){
   const s = state.settings, S = (t) => sub(t, s), n = state.msgs.length;
-  const recent = state.msgs.slice(Math.max(0, n - 8)).map(m => (m.role === 'user' ? s.userName : s.charName) + ': ' + (m.skip ? '(ข้ามไปต่อเรื่อง)' : textOf(m))).join('\n\n');
+  const recent = state.msgs.slice(Math.max(0, n - 8)).map(m => (m.role === 'user' ? s.userName : s.charName) + ': ' + (m.skip ? (m.intro ? '(รับภารกิจ “' + m.intro + '”)' : '(ข้ามไปต่อเรื่อง)') : textOf(m))).join('\n\n');
   const sm = notesText();
   const mood = SUG_MOOD.find(x => x[0] === sugMood);
   let p = 'คุณเป็นผู้ช่วยเขียนบทโรลเพล หน้าที่คือเสนอ "ตัวเลือกบทต่อไปของผู้เล่น" 3 แบบที่ต่างกันชัดเจน ให้ผู้เล่นเลือกไปแก้และส่งเอง\n'
