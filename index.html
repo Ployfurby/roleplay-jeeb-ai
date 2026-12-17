@@ -1087,13 +1087,13 @@ function msProp(p){
   if(!p) return null;
   if(p.kind === 'end'){ return state.mission ? { kind:'end', res:p.res === 'ok' ? 'ok' : 'fail', done:false } : null; }
   if(state.mission) return null;
-  const n = msNorm(p); return n ? { kind:'new', name:n.name, sum:n.sum, days:n.days, rew:n.rew, done:false } : null;
+  const n = msNorm(p); return n ? { kind:'new', name:n.name, sum:n.sum, days:Math.min(7, n.days), rew:n.rew, done:false } : null;
 }
 function msElapsed(){ const m = state.mission; if(!m) return 0; const cd = curDay(); if(m.base != null && cd != null) return Math.max(0, cd - m.base); return m.man | 0; }
 function msLeft(){ const m = state.mission; return m ? m.days - msElapsed() : 0; }
 function msPending(){ const i = state.msgs.length - 1, m = state.msgs[i]; if(!m || m.role !== 'assistant') return null; const t = metaOf(m); return (t.ms && !t.ms.done) ? { m, t: t.ms } : null; }
 function msAccept(t){ state.mission = msNorm({ name:t.name, sum:t.sum, days:t.days, base:curDay(), man:0, rew:t.rew }); t.done = true; t.ok = true; save(); render(true); }
-function msDismiss(t){ t.done = true; t.ok = false; save(); render(true); }
+function msDismiss(t){ t.done = true; t.ok = false; state.msGap = curDay(); save(); render(true); }
 async function msFinish(res, byUser){
   const m = state.mission; if(!m) return;
   if(res === 'ok' && (m.rew.c || m.rew.r)){
@@ -1101,7 +1101,7 @@ async function msFinish(res, byUser){
   }
   const lab = res === 'ok' ? 'สำเร็จ' : res === 'fail' ? 'ไม่สำเร็จ' : 'ถูกผู้เล่นยกเลิก';
   state.msEnd = { t: 'ภารกิจ “' + m.name + '” จบแล้ว ผล: ' + lab + (res === 'ok' && m.rew.t ? ' รางวัลเนื้อเรื่อง: ' + m.rew.t : '') + ' ห้ามเล่นภารกิจนี้ต่อและห้ามขึ้นภารกิจใหม่เอง', at: state.msgs.length };
-  state.mission = null; save(); closeMission(); render(true); updateRel();
+  state.msGap = curDay(); state.mission = null; save(); closeMission(); render(true); updateRel();
 }
 function mkMsProp(m){
   const box = document.createElement('div'); box.className = 'stprop';
@@ -1138,6 +1138,8 @@ function msTail(upto){
     r += ' ภารกิจที่รับ (บังคับ ห้ามเปลี่ยน): ' + m.name + (m.sum ? ' — ' + m.sum : '') + ' ตอนนี้เป็นวันที่ ' + Math.min(m.days, el + 1) + ' จาก ' + m.days + ' วัน เหลืออีก ' + left + ' วัน ห้ามเปลี่ยนเป้าหมายหรือจำนวนวัน ห้ามข้ามวันเกินหนึ่งวันต่อข้อความ ห้ามขึ้นภารกิจใหม่เอง ถ้าภารกิจจบตามเนื้อเรื่อง ให้ปิดท้ายข้อความด้วยป้าย [ภารกิจจบ: สำเร็จ] หรือ [ภารกิจจบ: ไม่สำเร็จ] ถ้ายังไม่จบ ไม่ต้องใส่';
   } else {
     r += ' ภารกิจ (บังคับ): ตอนนี้ผู้เล่นยังไม่ได้รับภารกิจ ห้ามพูดว่าภารกิจเริ่มแล้วและห้ามนับวันภารกิจเอง ถ้า {{char}} มอบหรือชวน {{user}} ไปภารกิจใหม่ ให้ปิดท้ายข้อความด้วยป้าย [ภารกิจ: ชื่อ=… | ทำ=สรุปไม่เกิน 40 ตัวอักษร | วัน=จำนวนวัน | รางวัล=สนิท+N โรแมนติก+N] (สนิทไม่เกิน 600 โรแมนติกไม่เกิน 300 จะใส่หรือไม่ก็ได้) เพื่อให้ผู้เล่นกดรับ ถ้าไม่ได้มอบภารกิจ ไม่ต้องใส่';
+    const gd = state.msGap, cd2 = curDay();
+    if(gd == null || cd2 == null || cd2 - gd >= 1) r += ' ภารกิจใหม่ (บังคับ): ถ้าฉากเหมาะสม ให้ภารกิจใหม่เข้ามาได้ตามบริบท จาก {{char}} ตัวละครสมทบ หรือเหตุการณ์ในฉาก โดยกำหนดจำนวนวันเองให้เหมาะกับงาน ไม่เกิน 7 วัน ไม่ต้องรอให้ขอ ไม่ซ้ำภารกิจที่เพิ่งจบ และปิดท้ายด้วยป้าย [ภารกิจ: …] เสมอเมื่อเสนอ';
   }
   const e = state.msEnd; if(e && upto <= (e.at | 0) + 2) r += ' ' + e.t;
   return r;
