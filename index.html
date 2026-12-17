@@ -1276,7 +1276,7 @@ function renderRich(box, text, stk){
     return body;
   };
   const sups = (state.support || []).filter(x => x.name && x.name.trim());
-  const nrm = (x) => x.replace(/[\s*_]/g, '');
+  const nrm = (x) => x.replace(/[（(][^)）]*[)）]/g, '').replace(/[\s*_\[\]()（）【】「」〔〕<>〈〉]/g, '');
   const AL = { armin:'อาร์มิน', erwin:'เอลวิน', hanji:'ฮันจิ', hange:'ฮันจิ', zoe:'ฮันจิ' };
   const findSup = (label) => { let l = nrm(label); if(/^[A-Za-z]/.test(l)){ const k = Object.keys(AL).find(a => l.toLowerCase().startsWith(a)); if(k) l = AL[k]; } if(l.length < 2) return null; return sups.find(x => { const n = nrm(x.name); return n === l || n.startsWith(l) || l.startsWith(n); }) || null; };
   const paras = t.split(/\n[ \t]*\n+/), segs = [], pst = [0]; { const rg = /\n[ \t]*\n+/g; let mm; while((mm = rg.exec(t))) pst.push(mm.index + mm[0].length); }
@@ -1291,7 +1291,8 @@ function renderRich(box, text, stk){
       let content = p.slice(lm[0].length).replace(/^\s+/, '');
       if(!content && k + 1 < paras.length){ content = paras[k+1].replace(/^\s+|\s+$/g, ''); k++; }
       segs.push({ who, text: content, stk: due });
-    } else if(segs.length && !segs[segs.length-1].who && !due.length) segs[segs.length-1].text += '\n\n' + p;
+    } else if(segs.length && segs[segs.length-1].who && !due.length && /^[“"]/.test(p) && !/[“"”]/.test(segs[segs.length-1].text)) segs[segs.length-1].text += '\n\n' + p;
+    else if(segs.length && !segs[segs.length-1].who && !due.length) segs[segs.length-1].text += '\n\n' + p;
     else segs.push({ who:null, text:p, stk: due });
   }
   if(!segs.length) segs.push({ who:null, text:'', stk:[] });
