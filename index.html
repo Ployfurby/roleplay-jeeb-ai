@@ -149,6 +149,12 @@ body.cexp .composer #input{min-height:34vh !important;min-height:34dvh !importan
 .stprop .stl{margin:2px 0}
 .stprop .sta{display:flex;gap:8px;margin-top:8px}
 .stprop button{padding:5px 14px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.evcard{margin-left:auto;max-width:94%;border-style:solid;border-color:var(--accent)}
+.evcard .evo{display:block;width:100%;text-align:left;border-radius:12px;padding:8px 10px;margin:5px 0;line-height:1.45;white-space:normal}
+.evcard .sta{flex-wrap:wrap}.evcard .sta button{white-space:nowrap;padding:5px 12px}
+.evcard .evch{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
+.evcard .evc{font-size:11.5px;padding:1px 8px;border-radius:99px;border:1px solid var(--line)}
+.evcard .evc.up{color:#2F7A4B;border-color:#2F7A4B}.evcard .evc.dn{color:#B4452F;border-color:#B4452F}.evcard .evc.mm{color:var(--wing);border-color:var(--wing)}
 .stprop .pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
 body.wide .stat{display:none !important}
 </style>
@@ -877,7 +883,7 @@ function sub(t, s){ const cn = String(s.charName || '').trim() || 'ตัวล�
 
 /* ---------- state ---------- */
 function defSettings(){
-  return { ...DEF, gmMode:false, descExt:false, romStart:'เฉยๆ', cloStart:'คนรู้จัก', pastRel:'', traits:{social:'Introvert',empathy:'ไม่แคร์เย็นชา',open:'กลางๆ',loyal:'รักเดียวใจเดียว'}, relOn:true, emoOn:true, readMode:false, unwanted:'', langGuard:false, bg:{ kind:'gingham', dim:35, blur:0 } };
+  return { ...DEF, msAuto:true, evOn:false, evLazy:true, gmMode:false, descExt:false, romStart:'เฉยๆ', cloStart:'คนรู้จัก', pastRel:'', traits:{social:'Introvert',empathy:'ไม่แคร์เย็นชา',open:'กลางๆ',loyal:'รักเดียวใจเดียว'}, relOn:true, emoOn:true, readMode:false, unwanted:'', langGuard:false, bg:{ kind:'gingham', dim:35, blur:0 } };
 }
 function defAssets(){ return { profiles:[], mainId:null, emotions: EMO_DEF.map(([e,n]) => ({ id:uid(), emoji:e, name:n, imgId:null })), greetingImg:null, bgImg:null }; }
 function freshState(){ const s = defSettings(); return { v:2, createdAt:Date.now(), days:[], support:[], summary:{ text:'', upto:0 }, notes:[], noteCfg:{ cap:13000, scenes:1, raw:30 }, coveredId:'', draft:null, snooze:0, snoozeSc:0, settings:s, assets:defAssets(), msgs:[ { role:'assistant', alts:[ sub(s.opening, s) ], idx:0 } ] }; }
@@ -1103,6 +1109,70 @@ async function msFinish(res, byUser){
   state.msEnd = { t: 'ภารกิจ “' + m.name + '” จบแล้ว ผล: ' + lab + (res === 'ok' && m.rew.t ? ' รางวัลเนื้อเรื่อง: ' + m.rew.t : '') + ' ห้ามเล่นภารกิจนี้ต่อและห้ามขึ้นภารกิจใหม่เอง', at: state.msgs.length };
   state.msGap = curDay(); state.mission = null; save(); closeMission(); render(true); updateRel();
 }
+/* ---------- อีเวนต์สุ่ม ---------- */
+let evBusy = false, pendEv = null;
+const evOn = () => state.settings.evOn === true;
+const evClamp = (v) => Math.max(-60, Math.min(60, parseInt(v, 10) || 0));
+function evRoll(msg){
+  try{
+    if(!evOn() || evBusy || state.msgs.length < 4 || state.msgs[state.msgs.length - 1] !== msg || msPending()) return;
+    if(Math.random() >= 1 / 6) return;
+    const t = metaOf(msg); if(!t || t.ev) return;
+    t.ev = { st:'idle' };
+    if(state.settings.evLazy === false) evGen(msg, true);
+  }catch(e){}
+}
+async function evGen(msg, quiet){
+  const t = metaOf(msg); if(!t || !t.ev || evBusy) return;
+  evBusy = true; t.ev = { st:'gen' }; render(true);
+  try{
+    const sample = await getSample(); if(!sample) throw { message:'เรียกเอไอไม่ได้' };
+    const s = state.settings, ms = state.msgs, parts = [], pts = !!s.relOn;
+    for(let i = Math.max(0, ms.length - 4); i < ms.length; i++){ let x = stripForSum(textOf(ms[i])); if(x.length > 600) x = x.slice(0, 600) + '…'; parts.push((ms[i].role === 'user' ? s.userName : s.charName) + ': ' + x); }
+    const ask = 'ฉากล่าสุด:\n' + parts.join('\n\n') + '\n\nเขียนเหตุการณ์สั้นที่เข้ามาในฉากต่อจากนี้ 1-2 ประโยค (ไม่เกิน 150 ตัวอักษร) แล้วเสนอตัวเลือกให้ ' + s.userName + ' 3 ข้อ แต่ละข้อเป็นบทพูดหรือการกระทำของ ' + s.userName + ' ไม่เกิน 100 ตัวอักษร การกระทำครอบด้วย * * บทพูดครอบด้วย “ ” ' + (pts ? 'ข้อ 1-2 ให้ข้อดีข้อเสียต่างกัน ใส่ c (ค่าสนิท) และ r (ค่าโรแมนติก) เป็นเลขจำนวนเต็มระหว่าง -60 ถึง 60 ข้อ 3 ไม่ใส่แต้ม ใส่ m เป็นความจำของ ' + s.charName + ' ที่เกิดจากข้อนี้ ไม่เกิน 80 ตัวอักษร' : 'ข้อ 3 ใส่ m เป็นความจำของ ' + s.charName + ' ที่เกิดจากข้อนี้ ไม่เกิน 80 ตัวอักษร ข้อ 1-2 ไม่ต้องใส่แต้ม') + ' ตอบเป็น JSON ล้วน ห้ามมีข้อความอื่น: {"e":"…","o":[{"t":"…","c":0,"r":0},{"t":"…","c":0,"r":0},{"t":"…","m":"…"}]}';
+    const res = await sample(ask, { cache:false });
+    const raw = ((res && res.text) || '').replace(/```[a-z]*\n?|```/g, ''); const a = raw.indexOf('{'), b = raw.lastIndexOf('}');
+    const j = JSON.parse(raw.slice(a, b + 1)); const e = msClean(j.e, 200);
+    const o = (Array.isArray(j.o) ? j.o : []).slice(0, 3).map(x => ({ t: msClean(x && x.t, 140), c: pts ? evClamp(x && x.c) : 0, r: pts ? evClamp(x && x.r) : 0, m: msClean(x && x.m, 80) })).filter(x => x.t);
+    if(!e || o.length < 2) throw { message:'ผลลัพธ์ไม่ครบ' };
+    t.ev = { st:'open', e, o };
+  }catch(err){ if(quiet) delete t.ev; else t.ev = { st:'idle', err:'สร้างไม่สำเร็จ ลองใหม่ได้' }; }
+  finally{ evBusy = false; save(); render(true); }
+}
+function evApply(){
+  const p = pendEv; pendEv = null; if(!p || p.chat !== activeId) return;
+  if(state.settings.relOn && (p.c || p.r)){ const bo = state.bonus || { r:0, c:0 }; state.bonus = { r: (bo.r || 0) + p.r, c: (bo.c || 0) + p.c }; }
+  if(p.m) state.notes.push({ id:uid(), kind:'manual', text:p.m, meta:'', on:true, pin:false, at:Date.now(), ids:null, fp:null });
+  try{ updateRel(); }catch(e){}
+}
+function mkEvProp(m){
+  const t = metaOf(m), ev = t.ev; if(!ev || !evOn()) return null;
+  const box = document.createElement('div'); box.className = 'stprop evcard';
+  const add = (txt) => { const d = document.createElement('div'); d.className = 'stl'; d.textContent = txt; box.appendChild(d); return d; };
+  const btn = (lab, fn, pri) => { const b = document.createElement('button'); b.type = 'button'; if(pri) b.className = 'pri'; b.textContent = lab; b.onclick = fn; return b; };
+  const h = document.createElement('div'); h.innerHTML = '<b></b>'; h.firstChild.textContent = ev.st === 'open' ? '🎲 เหตุการณ์เข้ามา' : '🎲 มีเหตุการณ์เข้ามา'; box.appendChild(h);
+  const skip = () => { delete t.ev; save(); render(true); };
+  if(ev.st === 'gen' || evBusy){ add('กำลังสร้างเหตุการณ์…'); return box; }
+  if(ev.st === 'open'){
+    add(ev.e);
+    ev.o.forEach(o => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'evo'; const tx = document.createElement('div'); tx.textContent = o.t; b.appendChild(tx);
+      const ch = document.createElement('div'); ch.className = 'evch';
+      const chip = (txt, cls) => { const c = document.createElement('span'); c.className = 'evc ' + cls; c.textContent = txt; ch.appendChild(c); };
+      if(state.settings.relOn){ if(o.c) chip('สนิท ' + (o.c > 0 ? '+' : '−') + Math.abs(o.c), o.c > 0 ? 'up' : 'dn'); if(o.r) chip('โรแมนติก ' + (o.r > 0 ? '+' : '−') + Math.abs(o.r), o.r > 0 ? 'up' : 'dn'); }
+      if(o.m) chip('📝 เพิ่มความจำ: ' + o.m, 'mm');
+      if(ch.childNodes.length) b.appendChild(ch);
+      b.onclick = () => { input.value = o.t; pendEv = { chat: activeId, c: o.c | 0, r: o.r | 0, m: o.m || '' }; delete t.ev; save(); render(true); input.dispatchEvent(new Event('input')); input.focus(); };
+      box.appendChild(b);
+    });
+    const a = document.createElement('div'); a.className = 'sta';
+    a.append(btn('ตอบเอง', () => { skip(); input.focus(); }), btn('สุ่มใหม่ ↻', () => { t.ev = { st:'idle' }; evGen(m, false); }), btn('เมินเหตุการณ์นี้', skip));
+    box.appendChild(a); return box;
+  }
+  if(ev.err) add(ev.err);
+  const a = document.createElement('div'); a.className = 'sta'; a.append(btn('เปิดดู', () => evGen(m, false), true), btn('เมินเหตุการณ์นี้', skip)); box.appendChild(a);
+  return box;
+}
 function mkMsProp(m){
   const box = document.createElement('div'); box.className = 'stprop';
   const add = (txt, cls) => { const d = document.createElement('div'); d.className = cls || 'stl'; d.textContent = txt; box.appendChild(d); };
@@ -1139,7 +1209,7 @@ function msTail(upto){
   } else {
     r += ' ภารกิจ (บังคับ): ตอนนี้ผู้เล่นยังไม่ได้รับภารกิจ ห้ามพูดว่าภารกิจเริ่มแล้วและห้ามนับวันภารกิจเอง ถ้า {{char}} มอบหรือชวน {{user}} ไปภารกิจใหม่ ให้ปิดท้ายข้อความด้วยป้าย [ภารกิจ: ชื่อ=… | ทำ=สรุปไม่เกิน 40 ตัวอักษร | วัน=จำนวนวัน | รางวัล=สนิท+N โรแมนติก+N] (สนิทไม่เกิน 600 โรแมนติกไม่เกิน 300 จะใส่หรือไม่ก็ได้) เพื่อให้ผู้เล่นกดรับ ถ้าไม่ได้มอบภารกิจ ไม่ต้องใส่';
     const gd = state.msGap, cd2 = curDay();
-    if(gd == null || cd2 == null || cd2 - gd >= 1) r += ' ภารกิจใหม่ (บังคับ): ถ้าฉากเหมาะสม ให้ภารกิจใหม่เข้ามาได้ตามบริบท จาก {{char}} ตัวละครสมทบ หรือเหตุการณ์ในฉาก โดยกำหนดจำนวนวันเองให้เหมาะกับงาน ไม่เกิน 7 วัน ไม่ต้องรอให้ขอ ไม่ซ้ำภารกิจที่เพิ่งจบ และปิดท้ายด้วยป้าย [ภารกิจ: …] เสมอเมื่อเสนอ';
+    if(state.settings.msAuto !== false && (gd == null || cd2 == null || cd2 - gd >= 1)) r += ' ภารกิจใหม่ (บังคับ): ถ้าฉากเหมาะสม ให้ภารกิจใหม่เข้ามาได้ตามบริบท จาก {{char}} ตัวละครสมทบ หรือเหตุการณ์ในฉาก โดยกำหนดจำนวนวันเองให้เหมาะกับงาน ไม่เกิน 7 วัน ไม่ต้องรอให้ขอ ไม่ซ้ำภารกิจที่เพิ่งจบ และปิดท้ายด้วยป้าย [ภารกิจ: …] เสมอเมื่อเสนอ';
   }
   const e = state.msEnd; if(e && upto <= (e.at | 0) + 2) r += ' ' + e.t;
   return r;
@@ -1452,7 +1522,7 @@ function buildMsg(m, i){
     if(m.role==='user') acts.appendChild(mkBtn('ส่งใหม่จากข้อความนี้', () => resendFrom(i)));
     if(i>0) acts.appendChild(mkBtn('ลบ', () => delMsg(i), 'del'));
     if(m.role==='assistant' && state.settings.relOn) host.appendChild(mkPts(m));
-    if(m.role==='assistant' && isLast){ const pr = mkProp(m); if(pr) host.appendChild(pr); const pm = mkMsProp(m); if(pm) host.appendChild(pm); }
+    if(m.role==='assistant' && isLast){ const pr = mkProp(m); if(pr) host.appendChild(pr); const pm = mkMsProp(m); if(pm) host.appendChild(pm); const pe = mkEvProp(m); if(pe) host.appendChild(pe); }
     host.appendChild(acts);
   }
   return wrap;
@@ -1908,13 +1978,14 @@ async function run(msg){
       if(msg.alts.length > 1){ msg.alts.splice(msg.idx,1); if(Array.isArray(msg.meta)) msg.meta.splice(msg.idx,1); msg.idx = Math.max(0, msg.idx-1); }
       else { const k = state.msgs.indexOf(msg); if(k>=0) state.msgs.splice(k,1); }
     }
+    if(state.msgs.includes(msg) && msg.alts[msg.idx] && !lastError) evRoll(msg);
     save(); render(); setTimeout(checkNotes, 600);
   }
 }
 function send(){
   if(busy){ if(ctrl) ctrl.abort(); return; }
   const text = input.value.trim(); if(!text) return;
-  state.msgs.push({ role:'user', text }); const dk = dayKey(Date.now()); if(!state.days.includes(dk)) state.days.push(dk);
+  evApply(); state.msgs.push({ role:'user', text }); const dk = dayKey(Date.now()); if(!state.days.includes(dk)) state.days.push(dk);
   const bot = { role:'assistant', alts:[''], idx:0, meta:[] };
   state.msgs.push(bot); input.value = ''; { const g = $('aiGuide'), gs = $('aiState'); if(g) g.value = ''; if(gs) gs.textContent = ''; } editing.clear(); save(); collapseComposer(); if(window.matchMedia && matchMedia('(pointer:coarse)').matches) input.blur(); run(bot);
 }
@@ -2197,6 +2268,12 @@ function drawChatSet(){
   uwBox.append(ta, mk('small', null, 'บอทจะถูกสั่งไม่ให้ใช้คำเหล่านี้')); g2.appendChild(uwBox);
   toggleRow(g2, '🌐', 'ระบบป้องกันภาษาปน', 'langGuard', null, 'สั่งให้บอทตอบภาษาไทยล้วน');
   toggleRow(g2, '🎮', 'โหมดผู้คุมเกม', 'gmMode', null, 'บอทเล่าเรื่องและคุมตัวละครอื่นทุกตัว เหมือนเกมจีบ');
+  if(s.msAuto === undefined) s.msAuto = true; if(s.evLazy === undefined) s.evLazy = true;
+  c.appendChild(mk('div','sect','สุ่ม / อีเวนต์'));
+  const g3 = mk('div','grp'); c.appendChild(g3);
+  toggleRow(g3, '🚩', 'ชวนภารกิจใหม่อัตโนมัติ', 'msAuto', null, 'บอทเสนอภารกิจเอง เว้น 1 วันในเรื่องหลังภารกิจจบ');
+  toggleRow(g3, '🎲', 'อีเวนต์สุ่มเด้งฝั่งผู้เล่น', 'evOn', null, 'มีตัวเลือกพร้อมแต้ม สุ่มประมาณ 1 ใน 6 ครั้งที่บอทตอบ');
+  if(s.evOn) toggleRow(g3, '💤', 'สร้างอีเวนต์ตอนกดเปิดเท่านั้น', 'evLazy', null, 'ประหยัดโควตา เรียกเอไอเมื่อกดดูการ์ด');
   bgSection(c);
   vecify(c);
   c.scrollTop = keep;
