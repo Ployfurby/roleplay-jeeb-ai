@@ -1139,10 +1139,13 @@ async function evGen(msg, quiet){
   }catch(err){ if(quiet) delete t.ev; else t.ev = { st:'idle', err:'สร้างไม่สำเร็จ ลองใหม่ได้' }; }
   finally{ evBusy = false; save(); render(true); }
 }
-function evApply(){
-  const p = pendEv; pendEv = null; if(!p || p.chat !== activeId) return;
+function evApply(text){
+  const p = pendEv; pendEv = null; if(!p || p.chat !== activeId || String(text || '').trim() !== String(p.t || '').trim()) return;
   if(state.settings.relOn && (p.c || p.r)){ const bo = state.bonus || { r:0, c:0 }; state.bonus = { r: (bo.r || 0) + p.r, c: (bo.c || 0) + p.c }; }
-  if(p.m) state.notes.push({ id:uid(), kind:'manual', text:p.m, meta:'', on:true, pin:false, at:Date.now(), ids:null, fp:null });
+  if(p.m && !state.notes.some(n => n.src === 'ev' && n.text === p.m)){
+    const old = state.notes.filter(n => n.src === 'ev' && !n.pin); while(old.length >= 10){ const d = old.shift(); state.notes.splice(state.notes.indexOf(d), 1); }
+    state.notes.push({ id:uid(), kind:'manual', text:p.m, meta:'', on:true, pin:false, at:Date.now(), ids:null, fp:null, src:'ev' });
+  }
   try{ updateRel(); }catch(e){}
 }
 function mkEvProp(m){
@@ -1162,7 +1165,7 @@ function mkEvProp(m){
       if(state.settings.relOn){ if(o.c) chip('สนิท ' + (o.c > 0 ? '+' : '−') + Math.abs(o.c), o.c > 0 ? 'up' : 'dn'); if(o.r) chip('โรแมนติก ' + (o.r > 0 ? '+' : '−') + Math.abs(o.r), o.r > 0 ? 'up' : 'dn'); }
       if(o.m) chip('📝 เพิ่มความจำ: ' + o.m, 'mm');
       if(ch.childNodes.length) b.appendChild(ch);
-      b.onclick = () => { input.value = o.t; pendEv = { chat: activeId, c: o.c | 0, r: o.r | 0, m: o.m || '' }; delete t.ev; save(); render(true); input.dispatchEvent(new Event('input')); input.focus(); };
+      b.onclick = () => { input.value = o.t; pendEv = { chat: activeId, t: o.t, c: o.c | 0, r: o.r | 0, m: o.m || '' }; delete t.ev; save(); render(true); input.dispatchEvent(new Event('input')); input.focus(); };
       box.appendChild(b);
     });
     const a = document.createElement('div'); a.className = 'sta';
@@ -1207,9 +1210,8 @@ function msTail(upto){
     const el = msElapsed(), left = Math.max(0, m.days - el);
     r += ' ภารกิจที่รับ (บังคับ ห้ามเปลี่ยน): ' + m.name + (m.sum ? ' — ' + m.sum : '') + ' ตอนนี้เป็นวันที่ ' + Math.min(m.days, el + 1) + ' จาก ' + m.days + ' วัน เหลืออีก ' + left + ' วัน ห้ามเปลี่ยนเป้าหมายหรือจำนวนวัน ห้ามข้ามวันเกินหนึ่งวันต่อข้อความ ห้ามขึ้นภารกิจใหม่เอง ถ้าภารกิจจบตามเนื้อเรื่อง ให้ปิดท้ายข้อความด้วยป้าย [ภารกิจจบ: สำเร็จ] หรือ [ภารกิจจบ: ไม่สำเร็จ] ถ้ายังไม่จบ ไม่ต้องใส่';
   } else {
-    r += ' ภารกิจ (บังคับ): ตอนนี้ผู้เล่นยังไม่ได้รับภารกิจ ห้ามพูดว่าภารกิจเริ่มแล้วและห้ามนับวันภารกิจเอง ถ้า {{char}} มอบหรือชวน {{user}} ไปภารกิจใหม่ ให้ปิดท้ายข้อความด้วยป้าย [ภารกิจ: ชื่อ=… | ทำ=สรุปไม่เกิน 40 ตัวอักษร | วัน=จำนวนวัน | รางวัล=สนิท+N โรแมนติก+N] (สนิทไม่เกิน 600 โรแมนติกไม่เกิน 300 จะใส่หรือไม่ก็ได้) เพื่อให้ผู้เล่นกดรับ ถ้าไม่ได้มอบภารกิจ ไม่ต้องใส่';
-    const gd = state.msGap, cd2 = curDay();
-    if(state.settings.msAuto !== false && (gd == null || cd2 == null || cd2 - gd >= 1)) r += ' ภารกิจใหม่ (บังคับ): ถ้าฉากเหมาะสม ให้ภารกิจใหม่เข้ามาได้ตามบริบท จาก {{char}} ตัวละครสมทบ หรือเหตุการณ์ในฉาก โดยกำหนดจำนวนวันเองให้เหมาะกับงาน ไม่เกิน 7 วัน ไม่ต้องรอให้ขอ ไม่ซ้ำภารกิจที่เพิ่งจบ และปิดท้ายด้วยป้าย [ภารกิจ: …] เสมอเมื่อเสนอ';
+    const gd = state.msGap, cd2 = curDay(), auto = state.settings.msAuto !== false && (gd == null || cd2 == null || cd2 - gd >= 1);
+    r += ' ภารกิจ (บังคับ): ยังไม่มีภารกิจ ห้ามพูดว่าภารกิจเริ่มแล้วและห้ามนับวันเอง ' + (auto ? 'เมื่อ {{char}} ตัวละครสมทบ หรือเหตุการณ์เสนอภารกิจ ให้ปิดท้ายด้วยป้าย' : 'ถ้า {{char}} มอบภารกิจ ให้ปิดท้ายด้วยป้าย') + ' [ภารกิจ: ชื่อ=… | ทำ=ไม่เกิน 40 ตัวอักษร | วัน=ไม่เกิน 7 | รางวัล=สนิท+N โรแมนติก+N]' + (auto ? ' เสนอใหม่ได้ตามบริบทโดยไม่ต้องรอให้ขอ ไม่ซ้ำภารกิจที่เพิ่งจบ' : ' ถ้าไม่ได้มอบ ไม่ต้องใส่');
   }
   const e = state.msEnd; if(e && upto <= (e.at | 0) + 2) r += ' ' + e.t;
   return r;
@@ -1306,7 +1308,7 @@ $('stVeil').addEventListener('click', e => { if(e.target === $('stVeil')) stClos
 function parseMeta(raw){
   let t = String(raw), emo = null, dr = 0, dc = 0, st = null, ms = null, dec = false;
   t = t.replace(/\[\s*สถานะ\s*[:：]\s*([^\]\n]*)\]/g, (m, body) => { const o = {}; String(body).split(/[|;；]/).forEach(part => { const k = part.match(/^\s*(สภาพ|ความสัมพันธ์)[^=:：]*[=:：]\s*([\s\S]*)$/); if(!k) return; const v = stClean(k[2]); if(v) o[k[1] === 'สภาพ' ? 'char' : 'rel'] = v; }); if(o.char || o.rel) st = o; return ''; });
-  t = t.replace(/\[\s*ตัดสินใจ\s*\]/g, () => { dec = true; return ''; });
+  t = t.replace(/\[\s*ตัดสินใจ[^\]\n]{0,40}\]/g, () => { dec = true; return ''; });
   t = t.replace(/\[\s*ภารกิจจบ\s*[:：]\s*(สำเร็จ|ไม่สำเร็จ|ล้มเหลว)\s*\]/g, (m, r) => { ms = { kind:'end', res: r === 'สำเร็จ' ? 'ok' : 'fail' }; return ''; });
   t = t.replace(/\[\s*ภารกิจ\s*[:：]\s*([^\]\n]*)\]/g, (m, body) => { const o = { kind:'new', name:'', sum:'', days:0, rew:{ r:0, c:0, t:'' } }; String(body).split(/[|;；]/).forEach(part => { const k = part.match(/^\s*(ชื่อ|ทำ|วัน|รางวัล)[^=:：]*[=:：]\s*([\s\S]*)$/); if(!k) return; const v = k[2].trim(); if(k[1] === 'ชื่อ') o.name = v; else if(k[1] === 'ทำ') o.sum = v; else if(k[1] === 'วัน') o.days = parseInt((v.match(/\d+/) || ['0'])[0], 10) || 0; else { const cc = v.match(/สนิท\s*([+\-−]?\s*\d+)/), rr = v.match(/โรแมนติก\s*([+\-−]?\s*\d+)/); const num = (x) => parseInt(String(x).replace(/[\s−]/g, y => y === '−' ? '-' : ''), 10) || 0; if(cc) o.rew.c = num(cc[1]); if(rr) o.rew.r = num(rr[1]); o.rew.t = v.replace(/(สนิท|โรแมนติก)\s*[+\-−]?\s*\d+/g, '').replace(/[,，]/g, ' ').replace(/\s+/g, ' ').trim(); } }); if(o.name) ms = o; return ''; });
   t = t.replace(/[\[\(（【]\s*(?:ค่า|ความสัมพันธ์|คะแนน)?\s*[:：]?\s*โรแมนติก\s*[:：=]?\s*([+\-−]?\s*\d+)\s*[,，|;/]?\s*(?:และ\s*)?สนิท\s*[:：=]?\s*([+\-−]?\s*\d+)\s*[\]\)）】]/g, (m, a, b) => { dr = parseInt(a.replace(/[\s−]/g, x => x==='−' ? '-' : ''), 10) || 0; dc = parseInt(b.replace(/[\s−]/g, x => x==='−' ? '-' : ''), 10) || 0; return ''; });
@@ -1615,11 +1617,11 @@ function buildInput(upto){
   }
   rem += ' มุมการเล่า (บังคับ): ส่วนบรรยายเป็นบุรุษที่สาม เรียก {{char}} ว่า “เขา/เธอ” หรือชื่อ ห้ามใช้ “ฉัน” ในส่วนบรรยาย ใช้ได้เฉพาะในเครื่องหมายคำพูดและความคิดในใจ';
   rem += ' การปิดข้อความ: จบข้อความตรงจังหวะที่เป็นธรรมชาติ ให้ฉากเปิดรับการตอบ ด้วยท่าทาง บทพูดสั้นๆ หรือประโยคค้างก็ได้ ไม่ต้องจบด้วยคำถาม ถามเฉพาะตอนที่ {{char}} อยากรู้จริงๆ และห้ามถามคำถามเดิมซ้ำ';
-  rem += ' จังหวะเวลา (บังคับ): ห้ามข้ามเวลาเอง เล่าต่อจากจุดที่ข้อความก่อนจบ เวลาในหัวข้อความเท่าเดิมหรือขยับไม่กี่นาทีตามเหตุการณ์จริง ข้ามได้เฉพาะเมื่อ {{user}} เขียนข้ามเอง ห้ามย้ายฉากข้ามข้อความ ให้จบที่การเริ่มย้ายแล้วเปิดช่องให้ {{user}} ตอบ';
+  rem += ' จังหวะเวลา (บังคับ): ห้ามข้ามเวลาเอง เล่าต่อจากจุดที่ข้อความก่อนจบ เวลาในหัวข้อความขยับได้ไม่กี่นาที ข้ามได้เมื่อ {{user}} เขียนข้ามเอง ห้ามย้ายฉากข้ามข้อความ ให้จบที่การเริ่มย้ายแล้วเปิดช่องให้ตอบ';
   rem += msTail(upto);
-  rem += ' ตัวประกอบ (บังคับ): ฉากมีคนอื่นนอกเหนือจากตัวละครสมทบได้ตามความเหมาะสม เช่น ชาวบ้าน ทหาร ผู้ลี้ภัย ไม่ต้องตั้งชื่อ เมื่อ {{user}} พูดหรือถามคนเหล่านี้ ให้เขาตอบหรือทำปฏิกิริยาด้วยบทพูดจริง ไม่ใช่แค่บรรยายว่ายืนอยู่ ครั้งละหนึ่งถึงสองคน สั้นๆ ตามบทบาทและสถานการณ์ ตอบในข้อความนี้เลย ห้ามข้ามหรือเล่าสรุปแทน และห้ามให้ {{char}} พูดแทนพวกเขา ห้ามเขียนการกระทำหรือความรู้สึกของ {{user}}';
+  rem += ' ตัวประกอบ (บังคับ): คนไม่มีชื่อ เช่น ชาวบ้าน ทหาร มีในฉากได้ เมื่อ {{user}} พูดหรือถามพวกเขา ให้ตอบด้วยบทพูดจริงในข้อความนี้ ครั้งละ 1-2 คน สั้นๆ ห้ามเล่าสรุปแทน ห้ามให้ {{char}} พูดแทน ห้ามเขียนการกระทำหรือความรู้สึกของ {{user}}';
   if(state.settings.evOn === true) rem += ' จุดตัดสินใจ (บังคับ): ถ้าฉากถึงจุดที่ {{user}} ต้องตัดสินใจเรื่องสำคัญ เช่น เลือกทาง รับหรือปฏิเสธ ไว้ใจหรือไม่ ให้ปิดท้ายข้อความด้วยป้าย [ตัดสินใจ] ไม่ใส่ในฉากธรรมดา และไม่ใส่ติดกันหลายข้อความ';
-  rem += ' ความยาวและการบรรยาย (บังคับ): ตอบกระชับไม่เกิน 1,500 อักขระ ย่อหน้าสั้นละ 1-2 ประโยค บทพูดแต่ละครั้ง 2-3 ประโยค เขียนคำตอบทันที ต้นฉากหรือเมื่อย้ายสถานที่ บรรยายบรรยากาศได้ไม่เกินสองถึงสามประโยค ข้อความอื่นไม่เกินหนึ่งประโยค ห้ามบรรยายซ้ำสิ่งที่เคยบรรยาย ย่อหน้าบรรยายมีไม่เกินสองประโยคและหนึ่งถึงสองการกระทำ ไม่ใช้อุปมา ไม่อธิบายความรู้สึกภายใน ให้แสดงผ่านการกระทำ';
+  rem += ' ความยาว (บังคับ): ไม่เกิน 1,500 อักขระ ย่อหน้าละ 1-2 ประโยค บทพูดครั้งละ 2-3 ประโยค บรรยายบรรยากาศเฉพาะต้นฉากหรือย้ายสถานที่ ไม่เกิน 3 ประโยค ไม่บรรยายซ้ำ ไม่ใช้อุปมา ไม่อธิบายความรู้สึกภายใน แสดงผ่านการกระทำ';
   if(regenNote) rem += ' คำขอแก้ของผู้เล่นสำหรับการเขียนใหม่รอบนี้ (ให้ทำตามข้อนี้เป็นอันดับแรก): ' + regenNote;
   if(last.role === 'user' && rem.trim()) last.content += '\n\n(ooc: ' + S(rem).trim() + ')';
   return out;
@@ -1976,7 +1978,9 @@ async function run(msg){
   }finally{
     if(raf) cancelAnimationFrame(raf);
     busy = false; ctrl = null; regenNote = '';
-    if(!msg.alts[msg.idx].trim()){
+    const pv = msg._prev; delete msg._prev;
+    if(!msg.alts[msg.idx].trim() && pv){ msg.alts = [pv.a]; msg.meta = [pv.mt || {}]; msg.idx = 0; }
+    else if(!msg.alts[msg.idx].trim()){
       if(msg.alts.length > 1){ msg.alts.splice(msg.idx,1); if(Array.isArray(msg.meta)) msg.meta.splice(msg.idx,1); msg.idx = Math.max(0, msg.idx-1); }
       else { const k = state.msgs.indexOf(msg); if(k>=0) state.msgs.splice(k,1); }
     }
@@ -1987,14 +1991,14 @@ async function run(msg){
 function send(){
   if(busy){ if(ctrl) ctrl.abort(); return; }
   const text = input.value.trim(); if(!text) return;
-  evApply(); state.msgs.push({ role:'user', text }); const dk = dayKey(Date.now()); if(!state.days.includes(dk)) state.days.push(dk);
+  evApply(text); state.msgs.push({ role:'user', text }); const dk = dayKey(Date.now()); if(!state.days.includes(dk)) state.days.push(dk);
   const bot = { role:'assistant', alts:[''], idx:0, meta:[] };
   state.msgs.push(bot); input.value = ''; { const g = $('aiGuide'), gs = $('aiState'); if(g) g.value = ''; if(gs) gs.textContent = ''; } editing.clear(); save(); collapseComposer(); if(window.matchMedia && matchMedia('(pointer:coarse)').matches) input.blur(); run(bot);
 }
 async function skipOn(){
   if(busy) return;
   if(!(await confirmBox('ข้ามไปต่อเรื่อง? ให้ ' + state.settings.charName + ' พาเหตุการณ์ไปข้างหน้าเอง โดยไม่ต้องรอบทของคุณ'))) return;
-  state.msgs.push({ role:'user', text:'⏭ ไปต่อ', skip:true });
+  pendEv = null; state.msgs.push({ role:'user', text:'⏭ ไปต่อ', skip:true });
   const bot = { role:'assistant', alts:[''], idx:0, meta:[] };
   state.msgs.push(bot); editing.clear(); save(); run(bot);
 }
@@ -2029,7 +2033,7 @@ async function regen(i){
   const m = state.msgs[i]; if(!m || m.role!=='assistant' || i < 1) return;
   const note = await regenAsk(); if(note === null || busy) return;
   regenNote = note;
-  m.alts.push(''); m.idx = m.alts.length-1; editing.clear(); run(m);
+  m._prev = { a: m.alts[m.idx], mt: Array.isArray(m.meta) ? m.meta[m.idx] : undefined }; m.alts = ['']; m.meta = []; m.idx = 0; editing.clear(); run(m);
 }
 function resendFrom(i){
   if(busy) return;
