@@ -185,7 +185,7 @@ body.reading .acts,body.reading .composer{display:none}
 .exitread{position:fixed;right:14px;bottom:14px;z-index:5;display:none}
 body.reading .exitread{display:block}
 </style>
-<div class="stage" id="stage"><div class="bgl k-gingham" id="bgl" aria-hidden="true"></div><main class="thread" id="thread" aria-live="polite"></main><button type="button" id="goBot" class="gobot" aria-label="เลื่อนลงล่างสุด" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19h12"/><polyline points="7 10 12 15 17 10"/></svg></button></div>
+<div class="stage" id="stage"><div class="bgl k-gingham" id="bgl" aria-hidden="true"></div><div class="stbar" id="stBar" role="status" hidden></div><main class="thread" id="thread" aria-live="polite"></main><button type="button" id="goBot" class="gobot" aria-label="เลื่อนลงล่างสุด" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19h12"/><polyline points="7 10 12 15 17 10"/></svg></button></div>
 <button class="pbtn exitread" id="btnExitRead" type="button">ออกจากโหมดอ่าน</button>
 
 <style>
@@ -289,6 +289,15 @@ body.wide .exitwide{display:block}
 .sw[aria-checked="true"]{background:var(--accent)}
 .sw[aria-checked="true"]::after{transform:translateX(20px)}
 </style>
+<div class="veil" id="veilDay" role="dialog" aria-modal="true" aria-labelledby="dyT">
+  <div class="sheet">
+    <div class="sugh"><div><h2 id="dyT">สรุปวันที่ใหม่</h2><small class="note">เลื่อนเลือกวันในเรื่อง (เลือกได้เฉพาะวันที่มีข้อความในแชทจริง) แล้วกดสรุปวันนั้น แอปจะอ่านข้อความทั้งวันและร่างสรุปให้คุณตรวจ</small></div><button type="button" class="gbtn" id="dyX">ปิด</button></div>
+    <div class="dyrow"><div class="dycard"><small id="dyPos"></small><b id="dyDate"></b><span class="dybadge" id="dyStat"></span><small id="dyCnt"></small></div>
+      <div class="dyarr"><button type="button" class="gbtn" id="dyUp" aria-label="ไปวันที่ใหม่กว่า"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,6 20,17 4,17" fill="currentColor"/></svg></button><button type="button" class="gbtn" id="dyDn" aria-label="ไปวันที่เก่ากว่า"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,18 20,7 4,7" fill="currentColor"/></svg></button></div></div>
+    <small class="note" id="dyHint"></small>
+    <div class="sugbar"><button type="button" class="pbtn" id="dyGo">สรุปวันนี้</button></div>
+  </div>
+</div>
 <div class="veil" id="veilNote" role="dialog" aria-modal="true" aria-labelledby="nT">
   <div class="sheet">
     <div class="sugh"><div><h2 id="nT"></h2><small class="note" id="nSub"></small></div><button type="button" class="gbtn" id="nX">ปิด</button></div>
@@ -604,6 +613,12 @@ body.reading .pts{display:none}
 .ncard.off{opacity:.62}
 .nhd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .nbadge{font-size:11.5px;font-weight:700;border-radius:99px;padding:1px 9px;background:var(--surface);color:var(--accent)}
+.stbar{position:relative;z-index:3;flex:none;margin:8px 12px 0;display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;background:var(--card);border-left:4px solid var(--chip);border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.5}
+.stbar[hidden]{display:none}.stbar.red{background:var(--danger);color:#fff;border-left-color:#fff}.stbar>span{flex:1 1 220px}.stbar button{font-size:12.5px;padding:5px 11px}.stbar button:disabled{opacity:.45}
+.morebtn{display:block;margin:10px auto}
+.dyrow{display:flex;gap:10px;align-items:stretch}.dycard{flex:1;background:var(--card);border-radius:14px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.dycard b{font-size:26px}.dycard small{color:var(--muted)}.dybadge{font-size:12px;font-weight:700;border-radius:99px;padding:2px 12px;background:var(--chip);color:var(--chip-ink)}
+.dyarr{display:flex;flex-direction:column;gap:10px}.dyarr .gbtn{flex:1;width:56px;padding:0;display:flex;align-items:center;justify-content:center}.dyarr svg{width:26px;height:26px}.dyarr .gbtn:disabled{opacity:.35}
 .nbadge.master{background:var(--chip);color:var(--chip-ink)}.nbadge.pin{background:var(--rom);color:#fff}.nbadge.stale{background:var(--danger);color:#fff}.nbadge.mg{background:var(--thbg,var(--surface))}
 .nmeta{margin:0;font-size:12.5px;color:var(--muted)}
 .ntx{margin:0;font-size:14.5px;line-height:1.7;white-space:pre-wrap}
@@ -922,15 +937,18 @@ function writeIdx(){ try{ localStorage.setItem(IDX, JSON.stringify(chats)); loca
   }
 })();
 let saveT = 0;
+let saveFail = false;
 function save(){
+  let ok = true;
   try{
     localStorage.setItem(CK(activeId), JSON.stringify(state));
     const c = chats.find(x => x.id === activeId);
     if(c){ c.updated = Date.now(); if(!c.custom) c.title = state.settings.charName; }
     writeIdx();
-  }catch(e){}
+  }catch(e){ ok = false; }
+  const was = saveFail; saveFail = !ok; try{ storeCheck(was !== saveFail || !ok); }catch(e){}
 }
-function saveSoon(){ clearTimeout(saveT); $('bsSaved').textContent = 'กำลังบันทึก…'; saveT = setTimeout(() => { save(); $('bsSaved').textContent = 'บันทึกแล้ว'; }, 350); }
+function saveSoon(){ clearTimeout(saveT); $('bsSaved').textContent = 'กำลังบันทึก…'; saveT = setTimeout(() => { save(); $('bsSaved').textContent = saveFail ? 'บันทึกไม่สำเร็จ' : 'บันทึกแล้ว'; }, 350); }
 let busy = false, ctrl = null, sampleFn, sampleLoading = null, lastError = '';
 const editing = new Set();
 const thread = $('thread'), input = $('input'), btnSend = $('btnSend'), statusEl = $('status');
@@ -1033,7 +1051,7 @@ async function cropImage(file, max, opt){
 function lvl(list, v){ let n = list[0][0]; for(const [name, th] of list){ if(v >= th) n = name; } return n; }
 function startVal(list, name){ const x = list.find(l => l[0]===name); return x ? x[1] : 0; }
 function relNow(){
-  const s = state.settings; let r = startVal(ROM, s.romStart), c = startVal(CLO, s.cloStart);
+  const s = state.settings, rb = state.relBase; let r = rb ? rb.r : startVal(ROM, s.romStart), c = rb ? rb.c : startVal(CLO, s.cloStart);
   state.msgs.forEach(m => { if(m.role==='assistant'){ const t = metaOf(m); r += t.dr||0; c += t.dc||0; r = Math.max(ROM_MIN, Math.min(ROM_MAX, r)); c = Math.max(CLO_MIN, Math.min(CLO_MAX, c)); } });
   if(state.bonus){ r = Math.max(ROM_MIN, Math.min(ROM_MAX, r + (state.bonus.r || 0))); c = Math.max(CLO_MIN, Math.min(CLO_MAX, c + (state.bonus.c || 0))); }
   return { r, c };
@@ -1446,10 +1464,18 @@ function renderHeader(){
   document.body.classList.toggle('reading', !!s.readMode);
   applyBg();
 }
+let viewN = 100, viewCid = '';
 function render(keepScroll){
+  if(viewCid !== activeId){ viewCid = activeId; viewN = 100; try{ stDis = 0; storeCheck(true); }catch(e){} }
   const atBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 120;
   thread.textContent = '';
-  state.msgs.forEach((m,i) => thread.appendChild(buildMsg(m,i)));
+  const from = Math.max(0, state.msgs.length - viewN);
+  if(from > 0){
+    const mb = document.createElement('button'); mb.type = 'button'; mb.className = 'gbtn morebtn'; mb.textContent = 'ดูข้อความก่อนหน้า (แสดง ' + (state.msgs.length - from) + ' จาก ' + state.msgs.length + ')';
+    mb.addEventListener('click', () => { const h = thread.scrollHeight, t = thread.scrollTop; viewN += 100; render(true); thread.scrollTop = t + (thread.scrollHeight - h); });
+    thread.appendChild(mb);
+  }
+  for(let i = from; i < state.msgs.length; i++) thread.appendChild(buildMsg(state.msgs[i], i));
   if(lastError){ const e = document.createElement('div'); e.className = 'err'; e.textContent = lastError; thread.appendChild(e); }
   if(!keepScroll || atBottom) thread.scrollTop = thread.scrollHeight;
   btnSend.textContent = busy ? 'หยุด' : 'ส่ง'; btnSend.classList.toggle('stop', busy);
@@ -1630,7 +1656,7 @@ function notesLen(st){ st = st || state; return (st.notes || []).filter(n => n.o
 function hashStr(t){ let h = 5381; for(let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return h; }
 function rangeFp(a, b){ return hashStr(state.msgs.slice(a, b).map(m => m.role + ':' + textOf(m)).join('\u0001')); }
 function noteStale(n){
-  if(!n.ids || n.fp == null) return false;
+  if(!n.ids || n.fp == null || n.dl) return false;
   const a = state.msgs.findIndex(m => m.id === n.ids[0]), b = state.msgs.findIndex(m => m.id === n.ids[1]);
   if(a < 0 || b < 0 || b < a) return true; return rangeFp(a, b + 1) !== n.fp;
 }
@@ -1676,6 +1702,56 @@ async function genScene(a, b, signal){
   const res = await sample(ask, { signal, cache:false }); const t = ((res && res.text) || '').trim().replace(/```[a-z]*\n?|```/g, '').trim(); if(!t) throw { message:'ไม่ได้ข้อความกลับมา' };
   return t.slice(0, 1200);
 }
+function fmtDay(d, y){ const t = new Date(d * 86400000); return t.getUTCDate() + ' ' + TH_M[t.getUTCMonth()] + (y ? ' ' + t.getUTCFullYear() : ''); }
+function noteDays(n){
+  if(!n || !n.ids) return ''; const a = state.msgs.findIndex(m => m.id === n.ids[0]), b = state.msgs.findIndex(m => m.id === n.ids[1]); if(a < 0 || b < a) return n.dl || '';
+  let d0 = null, d1 = null; for(let i = a; i <= b; i++){ const m = state.msgs[i]; if(m.role !== 'assistant') continue; const d = dayOf(textOf(m)); if(d == null) continue; if(d0 == null) d0 = d; d1 = d; }
+  if(d0 == null) return n.dl || ''; return d0 === d1 ? fmtDay(d0, true) : fmtDay(d0, false) + ' - ' + fmtDay(d1, true);
+}
+function noteRange(n){ if(!n.ids) return null; const a = state.msgs.findIndex(m => m.id === n.ids[0]), b = state.msgs.findIndex(m => m.id === n.ids[1]); return (a < 0 || b < a) ? null : [a, b]; }
+function dayList(){
+  const ms = state.msgs, st = []; let cur = null;
+  for(let i = 0; i < ms.length; i++){ const m = ms[i]; if(m.role !== 'assistant') continue; const d = dayOf(textOf(m)); if(d != null && (cur === null || d > cur)){ st.push({ d, s: st.length ? i : 0 }); cur = d; } }
+  const out = []; for(let k = 0; k < st.length - 1; k++) out.push({ d:st[k].d, a:st[k].s, b:st[k + 1].s - 1 }); return out;
+}
+function dayStat(r){
+  let inside = 0, stale = false, merged = false, wide = false;
+  state.notes.forEach(n => { const g = noteRange(n); if(!g || g[1] < r.a || g[0] > r.b) return; const within = g[0] >= r.a && g[1] <= r.b;
+    if(n.mergedInto) merged = true; else if(n.on){ if(within){ inside++; if(noteStale(n)) stale = true; } else wide = true; } });
+  if(stale) return 'สรุปเดิมไม่ตรงกับแชทแล้ว'; if(inside) return 'มีสรุปแล้ว'; if(merged) return 'อยู่ในสรุปรวมใหญ่'; if(wide) return 'อยู่ในโน๊ตที่รวมหลายวัน'; return 'ยังไม่มีสรุป';
+}
+let dayIx = -1;
+function openDay(){
+  if(noteBusy || busy) return; const L = dayList();
+  if(!L.length){ noteToast('ยังไม่มีวันที่จบให้เลือก (ต้องมีข้อความที่ขึ้นวันใหม่แล้วอย่างน้อย 1 วัน)'); return; }
+  dayIx = L.findIndex(r => dayStat(r) === 'ยังไม่มีสรุป'); if(dayIx < 0) dayIx = L.length - 1; drawDay(); $('veilDay').classList.add('on'); $('dyGo').focus();
+}
+function drawDay(){
+  const L = dayList(); if(!L.length){ $('veilDay').classList.remove('on'); return; } dayIx = Math.max(0, Math.min(L.length - 1, dayIx)); const r = L[dayIx], lb = fmtDay(r.d, true);
+  $('dyPos').textContent = 'วันในเรื่อง · วันที่ ' + (dayIx + 1) + ' จาก ' + L.length + ' วันในแชท'; $('dyDate').textContent = '📅 ' + lb; $('dyStat').textContent = dayStat(r); $('dyCnt').textContent = (r.b - r.a + 1) + ' ข้อความ';
+  $('dyUp').disabled = dayIx >= L.length - 1; $('dyDn').disabled = dayIx <= 0; $('dyGo').textContent = 'สรุปวันที่ ' + fmtDay(r.d, true);
+  $('dyHint').textContent = (state.prunedN ? 'ข้อความเก่า ' + state.prunedN + ' ข้อความถูกลบแล้ว จึงเลือกวันก่อนหน้านั้นไม่ได้ · ' : '') + 'วันล่าสุดที่ยังเล่นอยู่ยังไม่แสดง จะสรุปได้เมื่อขึ้นวันใหม่';
+}
+function startDayRedo(r){
+  if(noteBusy || busy) return; ensureIds(); const a = r.a, b = r.b + 1, sig = [state.msgs[a].id, state.msgs[r.b].id], facts = sceneFacts(a, b), lb = fmtDay(r.d, true), L = dayList(), last = dayIx >= L.length - 1;
+  const hit = (n) => { const g = noteRange(n); return g && g[1] >= a && g[0] <= r.b; }, inside = (n) => { const g = noteRange(n); return g && g[0] >= a && g[1] <= r.b; };
+  const wide = state.notes.some(n => n.on && !n.mergedInto && hit(n) && !inside(n)), hasMaster = state.notes.some(n => n.mergedInto && hit(n));
+  const sub0 = 'ตรวจสอบและแก้ไขได้ก่อนยืนยัน โน๊ตเดิมของวันนี้จะถูกปิดใช้งาน (ไม่ลบ)' + (hasMaster ? ' และสรุปรวมใหญ่ที่มีวันนี้อยู่จะถูกยกเลิก (โน๊ตเดิมที่ถูกรวมกลับมา)' : '') + (wide ? ' มีโน๊ตรวมหลายวันที่ทับวันนี้ ปิดเองได้ที่แท็บโน๊ต' : '');
+  openNote({ mode:'redo', title:'สรุป ' + lb, sub:sub0, facts, text:'', max:1200, confirmLabel: last ? 'ยืนยัน' : 'ยืนยัน แล้วไปวันถัดไป', laterLabel:'ข้ามวันนี้', gen:() => genScene(a, b, noteCtrl && noteCtrl.signal),
+    onSkip:() => { dayIx++; drawDay(); },
+    onConfirm:(t) => {
+      const fp = rangeFp(a, b), nn = { id:uid(), kind:'scene', text:t, meta:facts, on:true, pin:false, at:Date.now(), ids:sig, fp };
+      const ms = new Set(); state.notes.forEach(n => { if(n.mergedInto && hit(n)) ms.add(n.mergedInto); });
+      ms.forEach(id => { const mn = state.notes.find(x => x.id === id); if(mn){ const o = mn.replaced && state.notes.find(x => x.id === mn.replaced); undoMaster(mn); if(o) o.on = false; } });
+      state.notes.forEach(n => { if(n.on && inside(n)){ n.on = false; n.replacedBy = nn.id; } });
+      let pos = state.notes.length; for(let i = 0; i < state.notes.length; i++){ const g = noteRange(state.notes[i]); if(g && g[0] > a){ pos = i; break; } }
+      state.notes.splice(pos, 0, nn); recalcCovered(); state.draft = null; save(); updateRel(); if($('bs').classList.contains('on')) drawTab();
+      if(!last) dayIx++; drawDay(); noteToast('บันทึกสรุป ' + lb + ' แล้ว');
+    } });
+}
+$('dyX').addEventListener('click', () => $('veilDay').classList.remove('on'));
+$('dyUp').addEventListener('click', () => { dayIx++; drawDay(); }); $('dyDn').addEventListener('click', () => { dayIx--; drawDay(); });
+$('dyGo').addEventListener('click', () => { const L = dayList(); if(L[dayIx]) startDayRedo(L[dayIx]); });
 function noteSig(a, b){ ensureIds(); return [state.msgs[a].id, state.msgs[b - 1].id]; }
 function startSceneDraft(manual){
   if(noteBusy || busy) return; const cfg = state.noteCfg, sc = calcScenes(); let a = covIdx(), b;
@@ -1730,7 +1806,7 @@ async function nGen(){
 }
 function openNote(o){
   nm = o; $('nT').textContent = o.title; $('nSub').textContent = o.sub || ''; $('nFacts').textContent = o.facts || ''; $('nFacts').hidden = !o.facts;
-  $('nTx').value = o.text || ''; $('nOk').textContent = o.confirmLabel || 'ยืนยัน'; $('nRegen').hidden = !o.gen; $('nLater').hidden = o.mode !== 'scene'; $('nState').textContent = '';
+  $('nTx').value = o.text || ''; $('nOk').textContent = o.confirmLabel || 'ยืนยัน'; $('nRegen').hidden = !o.gen; $('nLater').hidden = o.mode !== 'scene' && o.mode !== 'redo'; $('nLater').textContent = o.laterLabel || 'ไว้ทีหลัง'; $('nState').textContent = '';
   $('veilNote').classList.add('on'); nCount();
   if(o.gen && !o.text){ nGen(); } else if(o.gen) $('nRegen').textContent = 'สร้างใหม่';
 }
@@ -1738,7 +1814,7 @@ function closeNote(later){
   if(noteCtrl) noteCtrl.abort(); const o = nm; $('veilNote').classList.remove('on');
   if(later && o && o.onLater) o.onLater($('nTx').value.trim()); nm = null; updateRel();
 }
-$('nX').addEventListener('click', () => closeNote(true)); $('nLater').addEventListener('click', () => closeNote(true));
+$('nX').addEventListener('click', () => closeNote(true)); $('nLater').addEventListener('click', () => { if(nm && nm.mode === 'redo'){ const o = nm; closeNote(false); if(o.onSkip) o.onSkip(); } else closeNote(true); });
 $('nRegen').addEventListener('click', nGen); $('nTx').addEventListener('input', nCount);
 $('nOk').addEventListener('click', () => { const o = nm, t = $('nTx').value.trim(); if(!o || !t || t.length > o.max) return; closeNote(false); o.onConfirm(t); });
 document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && $('veilNote').classList.contains('on')) closeNote(true); });
@@ -2120,6 +2196,37 @@ function openAiSet(){
 }
 function closeAi(){ $('veilAi').classList.remove('on'); if($('cs').classList.contains('on')) drawChatSet(); drawListAi(); }
 $('aiX').addEventListener('click', closeAi); $('veilAi').addEventListener('click', (e) => { if(e.target === $('veilAi')) closeAi(); });
+
+/* ---------- พื้นที่เก็บข้อมูล / ลบแชทเก่าที่สรุปแล้ว ---------- */
+const ST_CAP = 5000000; let stLast = 0, stDis = 0, lastBk = null;
+function stUsed(){ let n = 0; try{ for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || '').length; } }catch(e){} return n; }
+function pruneCut(){ ensureIds(); const keep = Math.max(30, (state.noteCfg && state.noteCfg.raw) || 30), cut = Math.min(covIdx(), state.msgs.length - keep); return cut > 0 ? cut : 0; }
+function storeCheck(force){
+  const now = Date.now(); if(!force && now - stLast < 4000) return; stLast = now; const bar = $('stBar'); if(!bar) return;
+  const pct = Math.round(stUsed() / ST_CAP * 100), lvl = saveFail ? 3 : pct >= 90 ? 2 : pct >= 70 ? 1 : 0;
+  if(!lvl || (lvl < 3 && lvl <= stDis)){ bar.hidden = true; return; }
+  const cut = pruneCut(), canDel = cut > 0 && lastBk && lastBk.id === activeId && lastBk.total >= (state.prunedN || 0) + cut;
+  bar.textContent = ''; bar.className = 'stbar' + (lvl >= 2 ? ' red' : '');
+  let tx = lvl === 3 ? 'พื้นที่เก็บแชทเต็ม บันทึกข้อความล่าสุดไม่ได้ กรุณาสำรองข้อมูลและลบแชทเก่าที่สรุปแล้วทันที' : 'พื้นที่เก็บแชทใช้ไปประมาณ ' + pct + '% แล้ว สำรองข้อมูลไว้ แล้วลบแชทเก่าที่สรุปแล้วเพื่อคืนพื้นที่ (ลบแล้วอ่านในแอปไม่ได้ ต้องกู้จากไฟล์สำรอง)';
+  if(!cut) tx += ' · ตอนนี้ยังไม่มีข้อความที่สรุปแล้วให้ลบ ลองสรุปวันที่ผ่านมาก่อน';
+  bar.appendChild(mk('span', null, tx));
+  const b1 = mk('button','gbtn','สำรองข้อมูล'); b1.type = 'button'; b1.addEventListener('click', backupAll);
+  const b2 = mk('button','gbtn','ลบแชทเก่าที่สรุปแล้ว'); b2.type = 'button'; b2.disabled = !canDel; b2.title = canDel ? '' : (cut ? 'กดสำรองข้อมูลก่อน' : 'ยังไม่มีข้อความที่สรุปแล้วให้ลบ'); b2.addEventListener('click', pruneOld);
+  bar.append(b1, b2);
+  if(lvl < 3){ const b3 = mk('button','gbtn','ปิด'); b3.type = 'button'; b3.addEventListener('click', () => { stDis = lvl; bar.hidden = true; }); bar.appendChild(b3); }
+  bar.hidden = false;
+}
+async function pruneOld(){
+  if(guard()) return; const cut = pruneCut();
+  if(cut < 1){ flash('ยังไม่มีข้อความที่สรุปแล้วให้ลบ'); return; }
+  if(!(lastBk && lastBk.id === activeId && lastBk.total >= (state.prunedN || 0) + cut)){ flash('กดสำรองข้อมูลก่อน แล้วค่อยลบ'); return; }
+  if(!(await confirmBox('ลบข้อความเก่า ' + cut + ' ข้อความที่สรุปไว้ในโน๊ตแล้ว? จะอ่านในแอปไม่ได้อีก (กู้ได้จากไฟล์สำรองเท่านั้น) บอทยังจำเรื่องจากโน๊ตเหมือนเดิม'))) return;
+  const s = state.settings, rb = state.relBase; let r = rb ? rb.r : startVal(ROM, s.romStart), c = rb ? rb.c : startVal(CLO, s.cloStart);
+  for(let i = 0; i < cut; i++){ const m = state.msgs[i]; if(m.role === 'assistant'){ const t = metaOf(m); r += t.dr || 0; c += t.dc || 0; r = Math.max(ROM_MIN, Math.min(ROM_MAX, r)); c = Math.max(CLO_MIN, Math.min(CLO_MAX, c)); } }
+  state.notes.forEach(n => { if(n.ids){ const g = noteRange(n); if(!g || g[0] < cut){ const dl = noteDays(n); if(dl) n.dl = dl; n.fp = null; } } });
+  state.relBase = { r, c }; state.msgs.splice(0, cut); state.prunedN = (state.prunedN || 0) + cut; state.draft = null; editing.clear();
+  save(); render(true); storeCheck(true); updateRel(); if($('bs').classList.contains('on')) drawTab(); flash('ลบข้อความเก่า ' + cut + ' ข้อความแล้ว');
+}
 /* ---------- สำรอง / นำเข้าข้อมูล ---------- */
 function blobToDataUrl(b){ return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(b); }); }
 function imgIdsOf(st){ const a = st.assets || {}; return [...(a.profiles || []).map(p => p.id), ...(a.emotions || []).map(e => e.imgId), a.greetingImg, a.bgImg, ...(st.support || []).map(x => x.imgId)].filter(Boolean); }
@@ -2139,6 +2246,7 @@ async function backupAll(){
     }
     const d = new Date(), pad = (n) => String(n).padStart(2,'0');
     const ok = await saveFile('rp-backup-' + d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + '.json', JSON.stringify(out));
+    if(ok){ lastBk = { id:activeId, total:state.msgs.length + (state.prunedN || 0) }; storeCheck(true); }
     bkSay(ok ? 'สำรองแล้ว ' + out.chats.length + ' แชท (ถ้าไม่เห็นไฟล์ ให้ดูที่โฟลเดอร์ดาวน์โหลดหรือหน้าต่างยืนยัน)' : 'ยกเลิกการสำรอง');
   }catch(e){ bkSay('สำรองไม่สำเร็จ: ' + String((e && e.message) || e).slice(0, 100)); }
 }
@@ -2406,7 +2514,8 @@ function tabSum(c){
   const bNow = mk('button','gbtn','สรุปตอนนี้'); bNow.type = 'button';
   const bAdd = mk('button','gbtn','เพิ่มโน๊ต'); bAdd.type = 'button';
   const bMst = mk('button','pbtn','สรุปรวมใหญ่'); bMst.type = 'button';
-  r1.append(bEnd, bNow, bAdd, bMst); c.appendChild(r1);
+  const bDay = mk('button','gbtn','สรุปวันที่ใหม่'); bDay.type = 'button'; bDay.addEventListener('click', openDay);
+  r1.append(bEnd, bNow, bDay, bAdd, bMst); c.appendChild(r1);
   const msg = mk('p','note'); c.appendChild(msg);
   bEnd.addEventListener('click', () => { if(busy) return; const last = state.msgs[state.msgs.length - 1]; if(!last || state.msgs.length - 1 < covIdx()) return; last.sceneEnd = true; save(); drawTab(); updateRel(); });
   bNow.addEventListener('click', () => { closeSheetsForNote(); startSceneDraft(true); });
@@ -2430,7 +2539,9 @@ function tabSum(c){
     const ck = mk('input'); ck.type = 'checkbox'; ck.setAttribute('aria-label','เลือกโน๊ต'); ck.addEventListener('change', () => { if(ck.checked) sel.add(n.id); else sel.delete(n.id); upd(); });
     const kind = { scene:'ฉาก', master:'สรุปรวมใหญ่', merged:'รวมแล้ว', manual:'เพิ่มเอง', legacy:'สรุปเดิม' }[n.kind] || 'โน๊ต';
     hd.append(ck, mk('span','nbadge ' + n.kind, kind));
+    { const dl = noteDays(n); if(dl) hd.appendChild(mk('span','nbadge day','📅 ' + dl)); }
     if(n.pin) hd.appendChild(mk('span','nbadge pin','ปักหมุด'));
+    if(n.replacedBy && !n.on) hd.appendChild(mk('span','nbadge mg','ถูกแทนด้วยสรุปใหม่'));
     if(n.mergedInto) hd.appendChild(mk('span','nbadge mg','รวมไปแล้ว'));
     if(n.ids && noteStale(n)) hd.appendChild(mk('span','nbadge stale','ต้นฉบับเปลี่ยน'));
     card.appendChild(hd);
@@ -2545,7 +2656,7 @@ $('hChats').addEventListener('click', () => $('btnList').click());
 $('hGo').addEventListener('click', async () => { if(homeChar !== activeId){ await switchTo(homeChar); } hideHome(); });
 $('btnHome').addEventListener('click', showHome);
 $('avatar').addEventListener('click', showHome);
-function relOf(st){ const s = st.settings; let r = startVal(ROM, s.romStart), c = startVal(CLO, s.cloStart); st.msgs.forEach(m => { if(m.role === 'assistant'){ const t = (m.meta && m.meta[m.idx]) || {}; r += t.dr || 0; c += t.dc || 0; r = Math.max(ROM_MIN, Math.min(ROM_MAX, r)); c = Math.max(CLO_MIN, Math.min(CLO_MAX, c)); } }); return { r, c }; }
+function relOf(st){ const s = st.settings, rb = st.relBase; let r = rb ? rb.r : startVal(ROM, s.romStart), c = rb ? rb.c : startVal(CLO, s.cloStart); st.msgs.forEach(m => { if(m.role === 'assistant'){ const t = (m.meta && m.meta[m.idx]) || {}; r += t.dr || 0; c += t.dc || 0; r = Math.max(ROM_MIN, Math.min(ROM_MAX, r)); c = Math.max(CLO_MIN, Math.min(CLO_MAX, c)); } }); return { r, c }; }
 const homeTalk = new Map(); let homeBusy = null;
 function talkOf(cid){ if(!homeTalk.has(cid)) homeTalk.set(cid, { hist:[], bubble:'', at:0 }); return homeTalk.get(cid); }
 function showBubble(text, cls){
