@@ -302,9 +302,9 @@ body.wide .exitwide{display:block}
   <div class="sheet">
     <div class="sugh"><div><h2 id="nT"></h2><small class="note" id="nSub"></small></div><button type="button" class="gbtn" id="nX">ปิด</button></div>
     <div class="nfacts" id="nFacts" hidden></div>
-    <div class="assist-host" id="nAsHost"></div><textarea id="nTx" rows="8" aria-label="ข้อความสรุป"></textarea>
+    <div class="npick" id="nPick" hidden></div><div class="assist-host" id="nAsHost"></div><textarea id="nTx" rows="8" aria-label="ข้อความสรุป"></textarea>
     <div class="lrow"><span class="hint" id="nState"></span><span class="cnt" id="nCnt"></span></div>
-    <div class="sugbar"><button type="button" class="pbtn" id="nOk">ยืนยัน</button><button type="button" class="gbtn" id="nRegen" hidden>สร้างใหม่</button><button type="button" class="gbtn" id="nLater" hidden>ไว้ทีหลัง</button></div>
+    <div class="sugbar"><button type="button" class="pbtn" id="nOk">ยืนยัน</button><button type="button" class="gbtn" id="nRegen" hidden>สร้างใหม่</button><button type="button" class="gbtn" id="nAi" hidden>ให้เอไอช่วยร่าง</button><button type="button" class="gbtn" id="nLater" hidden>ไว้ทีหลัง</button></div>
   </div>
 </div>
 <div class="veil" id="veilAi" role="dialog" aria-modal="true" aria-labelledby="aiT">
@@ -616,6 +616,7 @@ body.reading .pts{display:none}
 .stbar{position:relative;z-index:3;flex:none;margin:8px 12px 0;display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;background:var(--card);border-left:4px solid var(--chip);border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.5}
 .stbar[hidden]{display:none}.stbar.red{background:var(--danger);color:#fff;border-left-color:#fff}.stbar>span{flex:1 1 220px}.stbar button{font-size:12.5px;padding:5px 11px}.stbar button:disabled{opacity:.45}
 .morebtn{display:block;margin:10px auto}
+.npick{display:flex;flex-direction:column;gap:6px;max-height:34vh;overflow-y:auto}.npick[hidden]{display:none}.nprow{display:flex;gap:8px;align-items:flex-start;background:var(--card);border-radius:10px;padding:6px 8px}.nprow input[type=checkbox]{margin-top:7px;flex:none}.nprow textarea{flex:1;min-height:0;border:none;background:transparent;color:inherit;font:inherit;font-size:13.5px;line-height:1.5;resize:none;padding:2px 0}.npempty{font-size:13px;color:var(--muted);padding:4px 2px}
 .dyrow{display:flex;gap:10px;align-items:stretch}.dycard{flex:1;background:var(--card);border-radius:14px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
 .dycard b{font-size:26px}.dycard small{color:var(--muted)}.dybadge{font-size:12px;font-weight:700;border-radius:99px;padding:2px 12px;background:var(--chip);color:var(--chip-ink)}
 .dyarr{display:flex;flex-direction:column;gap:10px}.dyarr .gbtn{flex:1;width:56px;padding:0;display:flex;align-items:center;justify-content:center}.dyarr svg{width:26px;height:26px}.dyarr .gbtn:disabled{opacity:.35}
@@ -1691,6 +1692,19 @@ function sceneFacts(a, b){
   if(state.settings.relOn) parts.push('แต้มช่วงนี้ โรแมนติก ' + (dr > 0 ? '+' : '') + dr + ' สนิท ' + (dc > 0 ? '+' : '') + dc);
   return '[' + parts.join(' | ') + ']';
 }
+function scanDeals(a, b){
+  const s = state.settings, names = (state.support || []).map(x => (x.name || '').trim().split(/\s+/)[0]).filter(n => n && n.length > 1);
+  const re = /ตกลง|สัญญา|กติกา|เงื่อนไข|ห้าม|รับปาก|คำมั่น|ข้อแม้|ไม่ว่า|ถ้า[^“”"]{1,40}(จะ|ก็|ต้อง)/, seen = new Set(), out = [];
+  for(let i = a; i < b && out.length < 30; i++){
+    const m = state.msgs[i]; if(m.skip) continue; const who = m.role === 'user' ? s.userName : s.charName;
+    stripForSum(textOf(m)).split('\n').forEach(par => {
+      if(m.role === 'assistant' && names.some(n => par.includes(n)) && !par.includes(s.charName)) return;
+      const rx = /[“"]([^”"]{6,200})[”"]/g; let q;
+      while((q = rx.exec(par)) && out.length < 30){ const t = q[1].trim(); if(!re.test(t)) continue; const k = t.replace(/\s+/g, ''); if(seen.has(k)) continue; seen.add(k); out.push({ t: who + ': “' + t.slice(0, 140) + '”', on:true }); }
+    });
+  }
+  return out;
+}
 async function genScene(a, b, signal){
   const sample = await getSample(); if(!sample) throw { code:'unavailable', message:'หน้านี้ยังเรียก Claude ไม่ได้' };
   const s = state.settings; const parts = []; let tot = 0;
@@ -1698,7 +1712,7 @@ async function genScene(a, b, signal){
   let cut = false; while(tot > 30000 && parts.length > 2){ const k = Math.floor(parts.length / 2); tot -= parts[k].length; parts.splice(k, 1); cut = true; }
   if(cut) parts.splice(Math.floor(parts.length / 2), 0, '(ข้ามบางข้อความช่วงกลาง)\n\n');
   const chunk = parts.join('');
-  const ask = 'สรุปเรื่องโรลเพลช่วงนี้เป็นบันทึกภาษาไทย ย่อหน้าเดียว 6-10 ประโยค ไม่เกิน 900 ตัวอักษร เรียงตามลำดับเวลาทั้งช่วง เก็บเฉพาะข้อเท็จจริงที่เกิดขึ้นจริงตามลำดับ: ใครทำอะไร ที่ไหน เมื่อไร, คำสัญญาหรือข้อตกลง, ความลับและใครรู้อะไรแล้ว, ของสำคัญและอาการบาดเจ็บ, สถานะความสัมพันธ์ที่เปลี่ยนไป ห้ามตีความความรู้สึก ห้ามแต่งเพิ่มหรือใส่สิ่งที่ไม่มีในข้อความ ฉากใกล้ชิดให้เขียนกว้างๆ ละมุน ไม่ลงรายละเอียด ใช้ชื่อตัวละครตามเดิม ตอบเฉพาะข้อความสรุป ไม่มีหัวข้อหรือคำอธิบาย\n\nผู้เล่นคือ ' + s.userName + ' ตัวละครหลักคือ ' + s.charName + '\n\n=== ข้อความช่วงนี้ ===\n' + chunk;
+  const ask = 'สรุปเฉพาะข้อตกลง คำสัญญา กติกา และเงื่อนไขที่ ' + s.userName + ' กับ ' + s.charName + ' ตกลงกันในช่วงนี้ เป็นภาษาไทย 1-3 ประโยค ไม่เกิน 250 ตัวอักษร ไม่ต้องเล่าเหตุการณ์อื่น ห้ามตีความ ห้ามแต่งเพิ่ม ถ้าไม่มีข้อตกลงใหม่ให้ตอบว่า “ไม่มีข้อตกลงใหม่” ตอบเฉพาะข้อความสรุป\n\n=== ข้อความช่วงนี้ ===\n' + chunk;
   const res = await sample(ask, { signal, cache:false }); const t = ((res && res.text) || '').trim().replace(/```[a-z]*\n?|```/g, '').trim(); if(!t) throw { message:'ไม่ได้ข้อความกลับมา' };
   return t.slice(0, 1200);
 }
@@ -1737,7 +1751,7 @@ function startDayRedo(r){
   const hit = (n) => { const g = noteRange(n); return g && g[1] >= a && g[0] <= r.b; }, inside = (n) => { const g = noteRange(n); return g && g[0] >= a && g[1] <= r.b; };
   const wide = state.notes.some(n => n.on && !n.mergedInto && hit(n) && !inside(n)), hasMaster = state.notes.some(n => n.mergedInto && hit(n));
   const sub0 = 'ตรวจสอบและแก้ไขได้ก่อนยืนยัน โน๊ตเดิมของวันนี้จะถูกปิดใช้งาน (ไม่ลบ)' + (hasMaster ? ' และสรุปรวมใหญ่ที่มีวันนี้อยู่จะถูกยกเลิก (โน๊ตเดิมที่ถูกรวมกลับมา)' : '') + (wide ? ' มีโน๊ตรวมหลายวันที่ทับวันนี้ ปิดเองได้ที่แท็บโน๊ต' : '');
-  openNote({ mode:'redo', title:'สรุป ' + lb, sub:sub0, facts, text:'', max:1200, confirmLabel: last ? 'ยืนยัน' : 'ยืนยัน แล้วไปวันถัดไป', laterLabel:'ข้ามวันนี้', gen:() => genScene(a, b, noteCtrl && noteCtrl.signal),
+  openNote({ mode:'redo', title:'สรุป ' + lb, sub:sub0, facts, text:'', max:1200, confirmLabel: last ? 'ยืนยัน' : 'ยืนยัน แล้วไปวันถัดไป', laterLabel:'ข้ามวันนี้', scan:() => scanDeals(a, b), gen:() => genScene(a, b, noteCtrl && noteCtrl.signal),
     onSkip:() => { dayIx++; drawDay(); },
     onConfirm:(t) => {
       const fp = rangeFp(a, b), nn = { id:uid(), kind:'scene', text:t, meta:facts, on:true, pin:false, at:Date.now(), ids:sig, fp };
@@ -1760,7 +1774,7 @@ function startSceneDraft(manual){
   } else b = sc.scenes[0].e;
   if(b <= a) return; const sig = noteSig(a, b), facts = sceneFacts(a, b);
   const d = state.draft; const reuse = d && d.ids && d.ids[0] === sig[0] && d.ids[1] === sig[1] && d.text;
-  const open = (text) => openNote({ mode:'scene', title:'สรุป ' + (manual ? 'ช่วงที่ผ่านมา' : 'วันที่ผ่านมา'), sub:'ตรวจสอบว่าสรุปถูกต้อง แก้ไขได้ก่อนกดยืนยัน บอทจะใช้เฉพาะโน๊ตที่ยืนยันแล้ว', facts, text, max:1200, confirmLabel:'ยืนยันว่าถูกต้อง', gen:() => genScene(a, b, noteCtrl && noteCtrl.signal),
+  const open = (text) => openNote({ mode:'scene', title:'สรุป ' + (manual ? 'ช่วงที่ผ่านมา' : 'วันที่ผ่านมา'), sub:'ตรวจสอบว่าสรุปถูกต้อง แก้ไขได้ก่อนกดยืนยัน บอทจะใช้เฉพาะโน๊ตที่ยืนยันแล้ว', facts, text, max:1200, confirmLabel:'ยืนยันว่าถูกต้อง', scan:() => scanDeals(a, b), gen:() => genScene(a, b, noteCtrl && noteCtrl.signal),
     onConfirm:(t) => {
       const fp = rangeFp(a, b); state.notes.push({ id:uid(), kind:'scene', text:t, meta:facts, on:true, pin:false, at:Date.now(), ids:sig, fp });
       state.coveredId = sig[1]; state.draft = null; state.snooze = 0; state.snoozeSc = 0; save(); updateRel(); if($('bs').classList.contains('on')) drawTab();
@@ -1797,25 +1811,33 @@ function startMaster(){
 function closeSheetsForNote(){ if($('bs').classList.contains('on')){ /* ปล่อยหน้าแก้ไขไว้ข้างหลัง */ } }
 let nm = null;
 function nCount(){ const v = $('nTx').value.length; $('nCnt').textContent = v + '/' + nm.max + ' ตัวอักษร'; $('nCnt').classList.toggle('over', v > nm.max); $('nOk').disabled = !$('nTx').value.trim() || v > nm.max || noteBusy; }
-async function nGen(){
+function runScan(){
+  const L = nm.scan(), box = $('nPick'); box.textContent = ''; box.hidden = false;
+  const sync = () => { const v = [...box.querySelectorAll('.nprow')].filter(r => r.firstChild.checked).map(r => r.lastChild.value.trim()).filter(Boolean).join(' '); $('nTx').value = v || 'ไม่มีข้อตกลงใหม่'; nCount(); };
+  L.forEach(x => { const r = mk('div','nprow'); const ck = mk('input'); ck.type = 'checkbox'; ck.checked = x.on; ck.setAttribute('aria-label','เก็บบรรทัดนี้'); const ta = mk('textarea'); ta.rows = 2; ta.value = x.t; ta.maxLength = 200; ck.addEventListener('change', sync); ta.addEventListener('input', sync); r.append(ck, ta); box.appendChild(r); });
+  if(!L.length) box.appendChild(mk('div','npempty','ไม่พบประโยคที่เป็นข้อตกลงในช่วงนี้ แก้เองในช่องด้านล่าง หรือกด “ให้เอไอช่วยร่าง”'));
+  $('nState').textContent = L.length ? 'พบ ' + L.length + ' บรรทัดที่น่าจะเป็นข้อตกลง ติ๊กเก็บ/แก้ได้ (โค้ดจับจากคำ อาจพลาดหรือติดเกิน)' : ''; sync();
+}
+async function nGen(btn){
   if(!nm.gen) return; if(noteCtrl){ noteCtrl.abort(); return; }
-  noteCtrl = new AbortController(); noteBusy = true; const g = $('nRegen'); g.textContent = 'หยุด'; $('nState').textContent = 'เอไอกำลังเขียนสรุป…'; $('nTx').disabled = true; nCount();
+  noteCtrl = new AbortController(); noteBusy = true; const g = btn || $('nRegen'), lab0 = g.textContent; $('nPick').hidden = true; g.textContent = 'หยุด'; $('nState').textContent = 'เอไอกำลังเขียนสรุป…'; $('nTx').disabled = true; nCount();
   try{ const t = await nm.gen(); $('nTx').value = t; $('nState').textContent = 'ร่างเสร็จแล้ว ตรวจสอบและแก้ไขได้'; }
   catch(e){ $('nState').textContent = (e && e.name === 'AbortError') ? 'หยุดแล้ว' : extractError(e).replace('กดรีเจนอีกครั้ง', 'ลองอีกครั้ง').replace('ลองกดรีเจนอีกครั้ง', 'ลองอีกครั้ง'); }
-  finally{ noteCtrl = null; noteBusy = false; $('nTx').disabled = false; g.textContent = 'สร้างใหม่'; nCount(); }
+  finally{ noteCtrl = null; noteBusy = false; $('nTx').disabled = false; g.textContent = lab0; nCount(); }
 }
 function openNote(o){
   nm = o; $('nT').textContent = o.title; $('nSub').textContent = o.sub || ''; $('nFacts').textContent = o.facts || ''; $('nFacts').hidden = !o.facts;
-  $('nTx').value = o.text || ''; $('nOk').textContent = o.confirmLabel || 'ยืนยัน'; $('nRegen').hidden = !o.gen; $('nLater').hidden = o.mode !== 'scene' && o.mode !== 'redo'; $('nLater').textContent = o.laterLabel || 'ไว้ทีหลัง'; $('nState').textContent = '';
+  $('nTx').value = o.text || ''; $('nOk').textContent = o.confirmLabel || 'ยืนยัน'; $('nRegen').hidden = !(o.gen || o.scan); $('nPick').hidden = true; $('nPick').textContent = ''; $('nAi').hidden = !o.scan; $('nLater').hidden = o.mode !== 'scene' && o.mode !== 'redo'; $('nLater').textContent = o.laterLabel || 'ไว้ทีหลัง'; $('nState').textContent = '';
   $('veilNote').classList.add('on'); nCount();
-  if(o.gen && !o.text){ nGen(); } else if(o.gen) $('nRegen').textContent = 'สร้างใหม่';
+  if(o.scan){ $('nRegen').textContent = 'สแกนอีกครั้ง'; if(!o.text) runScan(); }
+  else if(o.gen && !o.text){ nGen(); } else if(o.gen) $('nRegen').textContent = 'สร้างใหม่';
 }
 function closeNote(later){
   if(noteCtrl) noteCtrl.abort(); const o = nm; $('veilNote').classList.remove('on');
   if(later && o && o.onLater) o.onLater($('nTx').value.trim()); nm = null; updateRel();
 }
 $('nX').addEventListener('click', () => closeNote(true)); $('nLater').addEventListener('click', () => { if(nm && nm.mode === 'redo'){ const o = nm; closeNote(false); if(o.onSkip) o.onSkip(); } else closeNote(true); });
-$('nRegen').addEventListener('click', nGen); $('nTx').addEventListener('input', nCount);
+$('nRegen').addEventListener('click', () => { if(nm && nm.scan) runScan(); else nGen(); }); $('nAi').addEventListener('click', () => nGen($('nAi'))); $('nTx').addEventListener('input', nCount);
 $('nOk').addEventListener('click', () => { const o = nm, t = $('nTx').value.trim(); if(!o || !t || t.length > o.max) return; closeNote(false); o.onConfirm(t); });
 document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && $('veilNote').classList.contains('on')) closeNote(true); });
 function checkNotes(){
