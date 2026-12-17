@@ -1116,9 +1116,9 @@ const evClamp = (v) => Math.max(-60, Math.min(60, parseInt(v, 10) || 0));
 function evRoll(msg){
   try{
     if(!evOn() || evBusy || state.msgs.length < 4 || state.msgs[state.msgs.length - 1] !== msg || msPending()) return;
-    if(Math.random() >= 1 / 6) return;
-    const t = metaOf(msg); if(!t || t.ev) return;
-    t.ev = { st:'idle' };
+    const t = metaOf(msg); if(!t || !t.dec || t.ev) return;
+    if(state.msgs.length - (state.evAt == null ? -99 : state.evAt) < 3) return;
+    state.evAt = state.msgs.length; t.ev = { st:'idle' };
     if(state.settings.evLazy === false) evGen(msg, true);
   }catch(e){}
 }
@@ -1129,7 +1129,7 @@ async function evGen(msg, quiet){
     const sample = await getSample(); if(!sample) throw { message:'เรียกเอไอไม่ได้' };
     const s = state.settings, ms = state.msgs, parts = [], pts = !!s.relOn;
     for(let i = Math.max(0, ms.length - 4); i < ms.length; i++){ let x = stripForSum(textOf(ms[i])); if(x.length > 600) x = x.slice(0, 600) + '…'; parts.push((ms[i].role === 'user' ? s.userName : s.charName) + ': ' + x); }
-    const ask = 'ฉากล่าสุด:\n' + parts.join('\n\n') + '\n\nเขียนเหตุการณ์สั้นที่เข้ามาในฉากต่อจากนี้ 1-2 ประโยค (ไม่เกิน 150 ตัวอักษร) แล้วเสนอตัวเลือกให้ ' + s.userName + ' 3 ข้อ แต่ละข้อเป็นบทพูดหรือการกระทำของ ' + s.userName + ' ไม่เกิน 100 ตัวอักษร การกระทำครอบด้วย * * บทพูดครอบด้วย “ ” ' + (pts ? 'ข้อ 1-2 ให้ข้อดีข้อเสียต่างกัน ใส่ c (ค่าสนิท) และ r (ค่าโรแมนติก) เป็นเลขจำนวนเต็มระหว่าง -60 ถึง 60 ข้อ 3 ไม่ใส่แต้ม ใส่ m เป็นความจำของ ' + s.charName + ' ที่เกิดจากข้อนี้ ไม่เกิน 80 ตัวอักษร' : 'ข้อ 3 ใส่ m เป็นความจำของ ' + s.charName + ' ที่เกิดจากข้อนี้ ไม่เกิน 80 ตัวอักษร ข้อ 1-2 ไม่ต้องใส่แต้ม') + ' ตอบเป็น JSON ล้วน ห้ามมีข้อความอื่น: {"e":"…","o":[{"t":"…","c":0,"r":0},{"t":"…","c":0,"r":0},{"t":"…","m":"…"}]}';
+    const ask = 'ฉากล่าสุด:\n' + parts.join('\n\n') + '\n\nข้อความล่าสุดของ ' + s.charName + ' ทิ้งจุดตัดสินใจให้ ' + s.userName + ' สรุปจุดตัดสินใจนั้น 1-2 ประโยค (ไม่เกิน 150 ตัวอักษร) แล้วเสนอตัวเลือกให้ ' + s.userName + ' ตอบสนองต่อจุดนั้น 3 ข้อ แต่ละข้อเป็นบทพูดหรือการกระทำของ ' + s.userName + ' ไม่เกิน 100 ตัวอักษร การกระทำครอบด้วย * * บทพูดครอบด้วย “ ” ' + (pts ? 'ข้อ 1-2 ให้ข้อดีข้อเสียต่างกัน ใส่ c (ค่าสนิท) และ r (ค่าโรแมนติก) เป็นเลขจำนวนเต็มระหว่าง -60 ถึง 60 ข้อ 3 ไม่ใส่แต้ม ใส่ m เป็นความจำของ ' + s.charName + ' ที่เกิดจากข้อนี้ ไม่เกิน 80 ตัวอักษร' : 'ข้อ 3 ใส่ m เป็นความจำของ ' + s.charName + ' ที่เกิดจากข้อนี้ ไม่เกิน 80 ตัวอักษร ข้อ 1-2 ไม่ต้องใส่แต้ม') + ' ตอบเป็น JSON ล้วน ห้ามมีข้อความอื่น: {"e":"…","o":[{"t":"…","c":0,"r":0},{"t":"…","c":0,"r":0},{"t":"…","m":"…"}]}';
     const res = await sample(ask, { cache:false });
     const raw = ((res && res.text) || '').replace(/```[a-z]*\n?|```/g, ''); const a = raw.indexOf('{'), b = raw.lastIndexOf('}');
     const j = JSON.parse(raw.slice(a, b + 1)); const e = msClean(j.e, 200);
@@ -1150,7 +1150,7 @@ function mkEvProp(m){
   const box = document.createElement('div'); box.className = 'stprop evcard';
   const add = (txt) => { const d = document.createElement('div'); d.className = 'stl'; d.textContent = txt; box.appendChild(d); return d; };
   const btn = (lab, fn, pri) => { const b = document.createElement('button'); b.type = 'button'; if(pri) b.className = 'pri'; b.textContent = lab; b.onclick = fn; return b; };
-  const h = document.createElement('div'); h.innerHTML = '<b></b>'; h.firstChild.textContent = ev.st === 'open' ? '🎲 เหตุการณ์เข้ามา' : '🎲 มีเหตุการณ์เข้ามา'; box.appendChild(h);
+  const h = document.createElement('div'); h.innerHTML = '<b></b>'; h.firstChild.textContent = ev.st === 'open' ? '🎲 ถึงจุดตัดสินใจ' : '🎲 มีจุดตัดสินใจ'; box.appendChild(h);
   const skip = () => { delete t.ev; save(); render(true); };
   if(ev.st === 'gen' || evBusy){ add('กำลังสร้างเหตุการณ์…'); return box; }
   if(ev.st === 'open'){
@@ -1304,8 +1304,9 @@ $('stVeil').addEventListener('click', e => { if(e.target === $('stVeil')) stClos
 
 /* ---------- tags from the model ---------- */
 function parseMeta(raw){
-  let t = String(raw), emo = null, dr = 0, dc = 0, st = null, ms = null;
+  let t = String(raw), emo = null, dr = 0, dc = 0, st = null, ms = null, dec = false;
   t = t.replace(/\[\s*สถานะ\s*[:：]\s*([^\]\n]*)\]/g, (m, body) => { const o = {}; String(body).split(/[|;；]/).forEach(part => { const k = part.match(/^\s*(สภาพ|ความสัมพันธ์)[^=:：]*[=:：]\s*([\s\S]*)$/); if(!k) return; const v = stClean(k[2]); if(v) o[k[1] === 'สภาพ' ? 'char' : 'rel'] = v; }); if(o.char || o.rel) st = o; return ''; });
+  t = t.replace(/\[\s*ตัดสินใจ\s*\]/g, () => { dec = true; return ''; });
   t = t.replace(/\[\s*ภารกิจจบ\s*[:：]\s*(สำเร็จ|ไม่สำเร็จ|ล้มเหลว)\s*\]/g, (m, r) => { ms = { kind:'end', res: r === 'สำเร็จ' ? 'ok' : 'fail' }; return ''; });
   t = t.replace(/\[\s*ภารกิจ\s*[:：]\s*([^\]\n]*)\]/g, (m, body) => { const o = { kind:'new', name:'', sum:'', days:0, rew:{ r:0, c:0, t:'' } }; String(body).split(/[|;；]/).forEach(part => { const k = part.match(/^\s*(ชื่อ|ทำ|วัน|รางวัล)[^=:：]*[=:：]\s*([\s\S]*)$/); if(!k) return; const v = k[2].trim(); if(k[1] === 'ชื่อ') o.name = v; else if(k[1] === 'ทำ') o.sum = v; else if(k[1] === 'วัน') o.days = parseInt((v.match(/\d+/) || ['0'])[0], 10) || 0; else { const cc = v.match(/สนิท\s*([+\-−]?\s*\d+)/), rr = v.match(/โรแมนติก\s*([+\-−]?\s*\d+)/); const num = (x) => parseInt(String(x).replace(/[\s−]/g, y => y === '−' ? '-' : ''), 10) || 0; if(cc) o.rew.c = num(cc[1]); if(rr) o.rew.r = num(rr[1]); o.rew.t = v.replace(/(สนิท|โรแมนติก)\s*[+\-−]?\s*\d+/g, '').replace(/[,，]/g, ' ').replace(/\s+/g, ' ').trim(); } }); if(o.name) ms = o; return ''; });
   t = t.replace(/[\[\(（【]\s*(?:ค่า|ความสัมพันธ์|คะแนน)?\s*[:：]?\s*โรแมนติก\s*[:：=]?\s*([+\-−]?\s*\d+)\s*[,，|;/]?\s*(?:และ\s*)?สนิท\s*[:：=]?\s*([+\-−]?\s*\d+)\s*[\]\)）】]/g, (m, a, b) => { dr = parseInt(a.replace(/[\s−]/g, x => x==='−' ? '-' : ''), 10) || 0; dc = parseInt(b.replace(/[\s−]/g, x => x==='−' ? '-' : ''), 10) || 0; return ''; });
@@ -1313,7 +1314,7 @@ function parseMeta(raw){
     while((m = re.exec(t))){ out += t.slice(last, m.index); last = re.lastIndex; const n = m[2].trim(); if(!m[1] && !state.assets.emotions.some(e => e.name.replace(/\s+/g,'') === n.replace(/\s+/g,''))){ out += m[0]; continue; } if(!emo) emo = n; const pos = out.replace(/\s+$/, '').length; const pv = emos0[emos0.length-1]; if(!(pv && pv.n === n) && emos0.length < 4) emos0.push({ n, pos }); }
     out += t.slice(last); t = out; var emosOut = emos0; }
   t = t.replace(/\s*\[[^\]]*$/, '').replace(/\s+$/, '');
-  return { clean: t, emo, emos: emosOut, st, ms, dr: Math.max(-150, Math.min(250, dr)), dc: Math.max(-150, Math.min(250, dc)) };
+  return { clean: t, emo, emos: emosOut, st, ms, dec, dr: Math.max(-150, Math.min(250, dr)), dc: Math.max(-150, Math.min(250, dc)) };
 }
 function emoItem(name){
   if(!name) return null; const n = name.replace(/\s+/g,'');
@@ -1617,6 +1618,7 @@ function buildInput(upto){
   rem += ' จังหวะเวลา (บังคับ): ห้ามข้ามเวลาเอง เล่าต่อจากจุดที่ข้อความก่อนจบ เวลาในหัวข้อความเท่าเดิมหรือขยับไม่กี่นาทีตามเหตุการณ์จริง ข้ามได้เฉพาะเมื่อ {{user}} เขียนข้ามเอง ห้ามย้ายฉากข้ามข้อความ ให้จบที่การเริ่มย้ายแล้วเปิดช่องให้ {{user}} ตอบ';
   rem += msTail(upto);
   rem += ' ตัวประกอบ (บังคับ): ฉากมีคนอื่นนอกเหนือจากตัวละครสมทบได้ตามความเหมาะสม เช่น ชาวบ้าน ทหาร ผู้ลี้ภัย ไม่ต้องตั้งชื่อ เมื่อ {{user}} พูดหรือถามคนเหล่านี้ ให้เขาตอบหรือทำปฏิกิริยาด้วยบทพูดจริง ไม่ใช่แค่บรรยายว่ายืนอยู่ ครั้งละหนึ่งถึงสองคน สั้นๆ ตามบทบาทและสถานการณ์ ตอบในข้อความนี้เลย ห้ามข้ามหรือเล่าสรุปแทน และห้ามให้ {{char}} พูดแทนพวกเขา ห้ามเขียนการกระทำหรือความรู้สึกของ {{user}}';
+  if(state.settings.evOn === true) rem += ' จุดตัดสินใจ (บังคับ): ถ้าฉากถึงจุดที่ {{user}} ต้องตัดสินใจเรื่องสำคัญ เช่น เลือกทาง รับหรือปฏิเสธ ไว้ใจหรือไม่ ให้ปิดท้ายข้อความด้วยป้าย [ตัดสินใจ] ไม่ใส่ในฉากธรรมดา และไม่ใส่ติดกันหลายข้อความ';
   rem += ' ความยาวและการบรรยาย (บังคับ): ตอบกระชับไม่เกิน 1,500 อักขระ ย่อหน้าสั้นละ 1-2 ประโยค บทพูดแต่ละครั้ง 2-3 ประโยค เขียนคำตอบทันที ต้นฉากหรือเมื่อย้ายสถานที่ บรรยายบรรยากาศได้ไม่เกินสองถึงสามประโยค ข้อความอื่นไม่เกินหนึ่งประโยค ห้ามบรรยายซ้ำสิ่งที่เคยบรรยาย ย่อหน้าบรรยายมีไม่เกินสองประโยคและหนึ่งถึงสองการกระทำ ไม่ใช้อุปมา ไม่อธิบายความรู้สึกภายใน ให้แสดงผ่านการกระทำ';
   if(regenNote) rem += ' คำขอแก้ของผู้เล่นสำหรับการเขียนใหม่รอบนี้ (ให้ทำตามข้อนี้เป็นอันดับแรก): ' + regenNote;
   if(last.role === 'user' && rem.trim()) last.content += '\n\n(ooc: ' + S(rem).trim() + ')';
@@ -1674,7 +1676,7 @@ function extractError(e){
   if(c==='rate_limited') return 'ใช้ถึงขีดจำกัดชั่วคราวแล้ว รอสักครู่แล้วกดรีเจนอีกครั้ง';
   return 'ตอบไม่สำเร็จ ลองกดรีเจนอีกครั้ง' + (e && e.message ? ' (' + String(e.message).slice(0,120) + ')' : '');
 }
-function setMeta(msg, p){ if(!Array.isArray(msg.meta)) msg.meta = []; msg.meta[msg.idx] = { emo:p.emo, emos:p.emos || [], dr:p.dr, dc:p.dc, st: stProp(p.st), ms: msProp(p.ms) }; }
+function setMeta(msg, p){ if(!Array.isArray(msg.meta)) msg.meta = []; msg.meta[msg.idx] = { emo:p.emo, emos:p.emos || [], dr:p.dr, dc:p.dc, st: stProp(p.st), ms: msProp(p.ms), dec: !!p.dec }; }
 /* ---------- ปุ่มลัดช่วยเขียน (ใช้ซ้ำหลายช่อง) ---------- */
 const AS_SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>';
 const AS_MODES = {
@@ -2272,8 +2274,8 @@ function drawChatSet(){
   c.appendChild(mk('div','sect','สุ่ม / อีเวนต์'));
   const g3 = mk('div','grp'); c.appendChild(g3);
   toggleRow(g3, '🚩', 'ชวนภารกิจใหม่อัตโนมัติ', 'msAuto', null, 'บอทเสนอภารกิจเอง เว้น 1 วันในเรื่องหลังภารกิจจบ');
-  toggleRow(g3, '🎲', 'อีเวนต์สุ่มเด้งฝั่งผู้เล่น', 'evOn', null, 'มีตัวเลือกพร้อมแต้ม สุ่มประมาณ 1 ใน 6 ครั้งที่บอทตอบ');
-  if(s.evOn) toggleRow(g3, '💤', 'สร้างอีเวนต์ตอนกดเปิดเท่านั้น', 'evLazy', null, 'ประหยัดโควตา เรียกเอไอเมื่อกดดูการ์ด');
+  toggleRow(g3, '🎲', 'ช้อยส์เมื่อถึงจุดตัดสินใจ', 'evOn', null, 'บอทติดป้ายเมื่อฉากต้องตัดสินใจ แล้วมีตัวเลือกพร้อมแต้มเด้งขึ้น');
+  if(s.evOn) toggleRow(g3, '💤', 'สร้างตัวเลือกตอนกดเปิดเท่านั้น', 'evLazy', null, 'ประหยัดโควตา เรียกเอไอเมื่อกดดูการ์ด');
   bgSection(c);
   vecify(c);
   c.scrollTop = keep;
