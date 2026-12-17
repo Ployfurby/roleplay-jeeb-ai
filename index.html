@@ -304,7 +304,7 @@ body.wide .exitwide{display:block}
     <div class="nfacts" id="nFacts" hidden></div>
     <div class="npick" id="nPick" hidden></div><div class="assist-host" id="nAsHost"></div><textarea id="nTx" rows="8" aria-label="ข้อความสรุป"></textarea>
     <div class="lrow"><span class="hint" id="nState"></span><span class="cnt" id="nCnt"></span></div>
-    <div class="sugbar"><button type="button" class="pbtn" id="nOk">ยืนยัน</button><button type="button" class="gbtn" id="nRegen" hidden>สร้างใหม่</button><button type="button" class="gbtn" id="nAi" hidden>ให้เอไอช่วยร่าง</button><button type="button" class="gbtn" id="nLater" hidden>ไว้ทีหลัง</button></div>
+    <div class="sugbar"><button type="button" class="pbtn" id="nOk">ยืนยัน</button><button type="button" class="gbtn" id="nRegen" hidden>สร้างใหม่</button><button type="button" class="gbtn" id="nAi" hidden>ให้เอไอย่อ</button><button type="button" class="gbtn" id="nLater" hidden>ไว้ทีหลัง</button></div>
   </div>
 </div>
 <div class="veil" id="veilAi" role="dialog" aria-modal="true" aria-labelledby="aiT">
@@ -1695,15 +1695,22 @@ function sceneFacts(a, b){
 function scanDeals(a, b){
   const s = state.settings, names = (state.support || []).map(x => (x.name || '').trim().split(/\s+/)[0]).filter(n => n && n.length > 1);
   const re = /ตกลง|สัญญา|กติกา|เงื่อนไข|ห้าม|รับปาก|คำมั่น|ข้อแม้|ไม่ว่า|ถ้า[^“”"]{1,40}(จะ|ก็|ต้อง)/, seen = new Set(), out = [];
-  for(let i = a; i < b && out.length < 30; i++){
+  for(let i = a; i < b && out.length < 12; i++){
     const m = state.msgs[i]; if(m.skip) continue; const who = m.role === 'user' ? s.userName : s.charName;
     stripForSum(textOf(m)).split('\n').forEach(par => {
       if(m.role === 'assistant' && names.some(n => par.includes(n)) && !par.includes(s.charName)) return;
       const rx = /[“"]([^”"]{6,200})[”"]/g; let q;
-      while((q = rx.exec(par)) && out.length < 30){ const t = q[1].trim(); if(!re.test(t)) continue; const k = t.replace(/\s+/g, ''); if(seen.has(k)) continue; seen.add(k); out.push({ t: who + ': “' + t.slice(0, 140) + '”', on:true }); }
+      while((q = rx.exec(par)) && out.length < 12){ const t = q[1].trim(); if(!re.test(t)) continue; const k = t.replace(/\s+/g, ''); if(seen.has(k)) continue; seen.add(k); out.push({ t: who + ': “' + t.slice(0, 100) + '”', on:true }); }
     });
   }
   return out;
+}
+async function condenseDeals(lines, signal){
+  const sample = await getSample(); if(!sample) throw { code:'unavailable', message:'หน้านี้ยังเรียก Claude ไม่ได้' };
+  const s = state.settings;
+  const ask = 'ย่อข้อตกลงต่อไปนี้ระหว่าง {{char}} กับ {{user}} เป็นประโยคสั้นเขียนแบบบุรุษที่สาม ใช้ข้อความ {{char}} และ {{user}} ตามตัวอักษรแทนชื่อ ข้อตกลงละ 1 ประโยค ไม่เกิน 80 ตัวอักษร รวมไม่เกิน 400 ตัวอักษร ไม่ใส่เครื่องหมายคำพูด ไม่ตีความ ไม่แต่งเพิ่ม ข้ามบรรทัดที่ไม่ใช่ข้อตกลงจริง ถ้าไม่มีให้ตอบว่า “ไม่มีข้อตกลงใหม่” ตอบเฉพาะประโยคที่ย่อ\n\nผู้เล่นคือ ' + s.userName + ' ตัวละครหลักคือ ' + s.charName + '\n\n=== บรรทัดที่น่าเป็นข้อตกลง ===\n' + lines.join('\n');
+  const res = await sample(ask, { signal, cache:false }); const t = ((res && res.text) || '').trim().replace(/```[a-z]*\n?|```/g, '').trim(); if(!t) throw { message:'ไม่ได้ข้อความกลับมา' };
+  return t.slice(0, 600);
 }
 async function genScene(a, b, signal){
   const sample = await getSample(); if(!sample) throw { code:'unavailable', message:'หน้านี้ยังเรียก Claude ไม่ได้' };
@@ -1816,12 +1823,15 @@ function runScan(){
   const sync = () => { const v = [...box.querySelectorAll('.nprow')].filter(r => r.firstChild.checked).map(r => r.lastChild.value.trim()).filter(Boolean).join(' '); $('nTx').value = v || 'ไม่มีข้อตกลงใหม่'; nCount(); };
   L.forEach(x => { const r = mk('div','nprow'); const ck = mk('input'); ck.type = 'checkbox'; ck.checked = x.on; ck.setAttribute('aria-label','เก็บบรรทัดนี้'); const ta = mk('textarea'); ta.rows = 2; ta.value = x.t; ta.maxLength = 200; ck.addEventListener('change', sync); ta.addEventListener('input', sync); r.append(ck, ta); box.appendChild(r); });
   if(!L.length) box.appendChild(mk('div','npempty','ไม่พบประโยคที่เป็นข้อตกลงในช่วงนี้ แก้เองในช่องด้านล่าง หรือกด “ให้เอไอช่วยร่าง”'));
-  $('nState').textContent = L.length ? 'พบ ' + L.length + ' บรรทัดที่น่าจะเป็นข้อตกลง ติ๊กเก็บ/แก้ได้ (โค้ดจับจากคำ อาจพลาดหรือติดเกิน)' : ''; sync();
+  $('nState').textContent = L.length ? 'พบ ' + L.length + ' บรรทัดที่น่าจะเป็นข้อตกลง ติ๊กเก็บ/แก้ได้ แล้วกด “ให้เอไอย่อ” เพื่อย่อใหม่ (โค้ดจับจากคำ อาจพลาดหรือติดเกิน)' : ''; sync();
+  if(L.length) condPicked();
 }
-async function nGen(btn){
-  if(!nm.gen) return; if(noteCtrl){ noteCtrl.abort(); return; }
-  noteCtrl = new AbortController(); noteBusy = true; const g = btn || $('nRegen'), lab0 = g.textContent; $('nPick').hidden = true; g.textContent = 'หยุด'; $('nState').textContent = 'เอไอกำลังเขียนสรุป…'; $('nTx').disabled = true; nCount();
-  try{ const t = await nm.gen(); $('nTx').value = t; $('nState').textContent = 'ร่างเสร็จแล้ว ตรวจสอบและแก้ไขได้'; }
+function pickedLines(){ return [...$('nPick').querySelectorAll('.nprow')].filter(r => r.firstChild.checked).map(r => r.lastChild.value.trim()).filter(Boolean); }
+function condPicked(){ const ls = pickedLines(); if(ls.length) nGen($('nAi'), () => condenseDeals(ls, noteCtrl && noteCtrl.signal), true); }
+async function nGen(btn, fn, keepPick){
+  if(!(fn || nm.gen)) return; if(noteCtrl){ noteCtrl.abort(); return; }
+  noteCtrl = new AbortController(); noteBusy = true; const g = btn || $('nRegen'), lab0 = g.textContent; if(!keepPick) $('nPick').hidden = true; g.textContent = 'หยุด'; $('nState').textContent = 'เอไอกำลังเขียนสรุป…'; $('nTx').disabled = true; nCount();
+  try{ const t = await (fn || nm.gen)(); $('nTx').value = t; $('nState').textContent = 'ร่างเสร็จแล้ว ตรวจสอบและแก้ไขได้'; }
   catch(e){ $('nState').textContent = (e && e.name === 'AbortError') ? 'หยุดแล้ว' : extractError(e).replace('กดรีเจนอีกครั้ง', 'ลองอีกครั้ง').replace('ลองกดรีเจนอีกครั้ง', 'ลองอีกครั้ง'); }
   finally{ noteCtrl = null; noteBusy = false; $('nTx').disabled = false; g.textContent = lab0; nCount(); }
 }
@@ -1837,7 +1847,7 @@ function closeNote(later){
   if(later && o && o.onLater) o.onLater($('nTx').value.trim()); nm = null; updateRel();
 }
 $('nX').addEventListener('click', () => closeNote(true)); $('nLater').addEventListener('click', () => { if(nm && nm.mode === 'redo'){ const o = nm; closeNote(false); if(o.onSkip) o.onSkip(); } else closeNote(true); });
-$('nRegen').addEventListener('click', () => { if(nm && nm.scan) runScan(); else nGen(); }); $('nAi').addEventListener('click', () => nGen($('nAi'))); $('nTx').addEventListener('input', nCount);
+$('nRegen').addEventListener('click', () => { if(nm && nm.scan) runScan(); else nGen(); }); $('nAi').addEventListener('click', () => { if(noteCtrl){ noteCtrl.abort(); return; } if(nm && nm.scan && pickedLines().length) condPicked(); else nGen($('nAi')); }); $('nTx').addEventListener('input', nCount);
 $('nOk').addEventListener('click', () => { const o = nm, t = $('nTx').value.trim(); if(!o || !t || t.length > o.max) return; closeNote(false); o.onConfirm(t); });
 document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && $('veilNote').classList.contains('on')) closeNote(true); });
 function checkNotes(){
