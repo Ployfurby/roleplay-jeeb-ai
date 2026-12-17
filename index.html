@@ -1667,11 +1667,14 @@ function sceneFacts(a, b){
 }
 async function genScene(a, b, signal){
   const sample = await getSample(); if(!sample) throw { code:'unavailable', message:'หน้านี้ยังเรียก Claude ไม่ได้' };
-  const s = state.settings; let chunk = '';
-  for(let i = a; i < b; i++){ const m = state.msgs[i]; let t = m.skip ? '(ผู้เล่นขอข้ามไปต่อเรื่อง)' : stripForSum(textOf(m)); if(t.length > 700) t = t.slice(0, 700) + '…'; chunk += (m.role === 'user' ? s.userName : s.charName) + ': ' + t + '\n\n'; if(chunk.length > 9000) break; }
-  const ask = 'สรุปเรื่องโรลเพลช่วงนี้เป็นบันทึกสั้นภาษาไทย ย่อหน้าเดียว 2-4 ประโยค ไม่เกิน 300 ตัวอักษร เก็บเฉพาะข้อเท็จจริงที่เกิดขึ้นจริงตามลำดับ: ใครทำอะไร ที่ไหน เมื่อไร, คำสัญญาหรือข้อตกลง, ความลับและใครรู้อะไรแล้ว, ของสำคัญและอาการบาดเจ็บ, สถานะความสัมพันธ์ที่เปลี่ยนไป ห้ามตีความความรู้สึก ห้ามแต่งเพิ่มหรือใส่สิ่งที่ไม่มีในข้อความ ฉากใกล้ชิดให้เขียนกว้างๆ ละมุน ไม่ลงรายละเอียด ใช้ชื่อตัวละครตามเดิม ตอบเฉพาะข้อความสรุป ไม่มีหัวข้อหรือคำอธิบาย\n\nผู้เล่นคือ ' + s.userName + ' ตัวละครหลักคือ ' + s.charName + '\n\n=== ข้อความช่วงนี้ ===\n' + chunk;
+  const s = state.settings; const parts = []; let tot = 0;
+  for(let i = a; i < b; i++){ const m = state.msgs[i]; let t = m.skip ? '(ผู้เล่นขอข้ามไปต่อเรื่อง)' : stripForSum(textOf(m)); if(t.length > 1500) t = t.slice(0, 1500) + '…'; const p = (m.role === 'user' ? s.userName : s.charName) + ': ' + t + '\n\n'; parts.push(p); tot += p.length; }
+  let cut = false; while(tot > 30000 && parts.length > 2){ const k = Math.floor(parts.length / 2); tot -= parts[k].length; parts.splice(k, 1); cut = true; }
+  if(cut) parts.splice(Math.floor(parts.length / 2), 0, '(ข้ามบางข้อความช่วงกลาง)\n\n');
+  const chunk = parts.join('');
+  const ask = 'สรุปเรื่องโรลเพลช่วงนี้เป็นบันทึกภาษาไทย ย่อหน้าเดียว 6-10 ประโยค ไม่เกิน 900 ตัวอักษร เรียงตามลำดับเวลาทั้งช่วง เก็บเฉพาะข้อเท็จจริงที่เกิดขึ้นจริงตามลำดับ: ใครทำอะไร ที่ไหน เมื่อไร, คำสัญญาหรือข้อตกลง, ความลับและใครรู้อะไรแล้ว, ของสำคัญและอาการบาดเจ็บ, สถานะความสัมพันธ์ที่เปลี่ยนไป ห้ามตีความความรู้สึก ห้ามแต่งเพิ่มหรือใส่สิ่งที่ไม่มีในข้อความ ฉากใกล้ชิดให้เขียนกว้างๆ ละมุน ไม่ลงรายละเอียด ใช้ชื่อตัวละครตามเดิม ตอบเฉพาะข้อความสรุป ไม่มีหัวข้อหรือคำอธิบาย\n\nผู้เล่นคือ ' + s.userName + ' ตัวละครหลักคือ ' + s.charName + '\n\n=== ข้อความช่วงนี้ ===\n' + chunk;
   const res = await sample(ask, { signal, cache:false }); const t = ((res && res.text) || '').trim().replace(/```[a-z]*\n?|```/g, '').trim(); if(!t) throw { message:'ไม่ได้ข้อความกลับมา' };
-  return t.slice(0, 900);
+  return t.slice(0, 1200);
 }
 function noteSig(a, b){ ensureIds(); return [state.msgs[a].id, state.msgs[b - 1].id]; }
 function startSceneDraft(manual){
@@ -1681,7 +1684,7 @@ function startSceneDraft(manual){
   } else b = sc.scenes[0].e;
   if(b <= a) return; const sig = noteSig(a, b), facts = sceneFacts(a, b);
   const d = state.draft; const reuse = d && d.ids && d.ids[0] === sig[0] && d.ids[1] === sig[1] && d.text;
-  const open = (text) => openNote({ mode:'scene', title:'สรุป ' + (manual ? 'ช่วงที่ผ่านมา' : 'วันที่ผ่านมา'), sub:'ตรวจสอบว่าสรุปถูกต้อง แก้ไขได้ก่อนกดยืนยัน บอทจะใช้เฉพาะโน๊ตที่ยืนยันแล้ว', facts, text, max:600, confirmLabel:'ยืนยันว่าถูกต้อง', gen:() => genScene(a, b, noteCtrl && noteCtrl.signal),
+  const open = (text) => openNote({ mode:'scene', title:'สรุป ' + (manual ? 'ช่วงที่ผ่านมา' : 'วันที่ผ่านมา'), sub:'ตรวจสอบว่าสรุปถูกต้อง แก้ไขได้ก่อนกดยืนยัน บอทจะใช้เฉพาะโน๊ตที่ยืนยันแล้ว', facts, text, max:1200, confirmLabel:'ยืนยันว่าถูกต้อง', gen:() => genScene(a, b, noteCtrl && noteCtrl.signal),
     onConfirm:(t) => {
       const fp = rangeFp(a, b); state.notes.push({ id:uid(), kind:'scene', text:t, meta:facts, on:true, pin:false, at:Date.now(), ids:sig, fp });
       state.coveredId = sig[1]; state.draft = null; state.snooze = 0; state.snoozeSc = 0; save(); updateRel(); if($('bs').classList.contains('on')) drawTab();
@@ -2436,7 +2439,7 @@ function tabSum(c){
     const ft = mk('div','nft'); ft.appendChild(mk('span','ncnt', (n.text.length + (n.meta ? n.meta.length : 0)) + ' ตัวอักษร'));
     const sw = mk('button','nsw'); sw.type = 'button'; sw.setAttribute('role','switch'); sw.setAttribute('aria-checked', String(!!n.on)); sw.setAttribute('aria-label', n.on ? 'กำลังใช้งาน' : 'ปิดใช้งาน'); sw.appendChild(mk('i'));
     sw.addEventListener('click', () => { n.on = !n.on; if(n.on) delete n.mergedInto; save(); drawTab(); updateRel(); });
-    const bE = mk('button','nlink','แก้ไข'); bE.type = 'button'; bE.addEventListener('click', () => openNote({ mode:'edit', title:'แก้ไขโน๊ต', sub:'', text:n.text, max:900, confirmLabel:'บันทึก', onConfirm:(t) => { n.text = t; save(); drawTab(); updateRel(); } }));
+    const bE = mk('button','nlink','แก้ไข'); bE.type = 'button'; bE.addEventListener('click', () => openNote({ mode:'edit', title:'แก้ไขโน๊ต', sub:'', text:n.text, max:1200, confirmLabel:'บันทึก', onConfirm:(t) => { n.text = t; save(); drawTab(); updateRel(); } }));
     const bP = mk('button','nlink', n.pin ? 'เลิกปักหมุด' : 'ปักหมุด'); bP.type = 'button'; bP.addEventListener('click', () => { n.pin = !n.pin; save(); drawTab(); });
     ft.append(mk('span','sp'), bP, bE);
     if(n.kind === 'master'){ const bU = mk('button','nlink dl','ยกเลิกสรุปรวม'); bU.type = 'button'; bU.addEventListener('click', async () => { if(await confirmBox('ยกเลิกสรุปรวมใหญ่นี้? โน๊ตเดิมที่ถูกรวมจะกลับมาใช้งาน')){ undoMaster(n); drawTab(); updateRel(); } }); ft.appendChild(bU); }
