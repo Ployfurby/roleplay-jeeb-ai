@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Mali:wght@600;700&family=Noto+Serif+Thai:wght@400;600&family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* layout: header + relationship strip / scrolling thread / composer; backstage is a full-screen tabbed overlay */
-:root{--bg:#FBF4E6;--surface:#FFFDF7;--ink:#4A2F27;--muted:#7A5B4C;--line:#E5D3BB;--accent:#7A4A38;--accent-ink:#FBF4E6;--wing:#3F5F7A;--mine:#6B3F2E;--mine-ink:#FBF4E6;--mine-act:#BCD7EC;--thought:#3F5F7A;--thbg:#DCEAF5;--danger:#A23B3B;--rom:#E58BA0;--clo:#7FAAD0;--hbg:#7A4A38;--hink:#FBF4E6;--hsub:#EBD9C2;--chip:#F0C36A;--chip-ink:#4A2F27;--av:#F0C36A;--avink:#4A2F27;--stkbg:#FFF3C9;--stkline:#E9C98E;--grid:rgba(122,74,56,.06);--dots:rgba(122,74,56,.16);--stripe:#D6E5F1;--dimc:#FBF4E6;--page:#EBDCC3;--card:#FFF7E6;--field:#FFFBF2;--fline:#D8C2A3;--font-head:'Mali','Sarabun',sans-serif;--font-ui:'Sarabun',system-ui,sans-serif;--font-read:'Noto Serif Thai','Sarabun',serif;color-scheme:light}
+:root{--bg:#F3EADA;--surface:#F9F2E3;--ink:#4F352D;--muted:#7A5B4C;--line:#DCC9AD;--accent:#7A4A38;--accent-ink:#FBF4E6;--wing:#3F5F7A;--mine:#6B3F2E;--mine-ink:#FBF4E6;--mine-act:#BCD7EC;--thought:#3F5F7A;--thbg:#DCEAF5;--danger:#A23B3B;--rom:#E58BA0;--clo:#7FAAD0;--hbg:#7A4A38;--hink:#FBF4E6;--hsub:#EBD9C2;--chip:#F0C36A;--chip-ink:#4A2F27;--av:#F0C36A;--avink:#4A2F27;--stkbg:#FFF3C9;--stkline:#E9C98E;--grid:rgba(122,74,56,.06);--dots:rgba(122,74,56,.16);--stripe:#D6E5F1;--dimc:#FBF4E6;--page:#EBDCC3;--card:#F9F2E3;--field:#F9F2E3;--fline:#D8C2A3;--font-head:'Mali','Sarabun',sans-serif;--font-ui:'Sarabun',system-ui,sans-serif;--font-read:'Noto Serif Thai','Sarabun',serif;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2A1E19;--surface:#3A2B24;--ink:#F3E6D3;--muted:#C9B49C;--line:#5A4235;--accent:#E9C98E;--accent-ink:#3B2620;--wing:#BCD7EC;--mine:#7A4A38;--mine-ink:#FBF4E6;--mine-act:#BCD7EC;--thought:#BCD7EC;--thbg:#2F4256;--danger:#E58B8B;--rom:#E58BA0;--clo:#7FAAD0;--hbg:#4A3027;--hink:#F3E6D3;--hsub:#D9C6AE;--chip:#E9C98E;--chip-ink:#3B2620;--av:#4A372E;--avink:#F3E6D3;--stkbg:#4A372E;--stkline:#E9C98E;--grid:rgba(243,230,211,.04);--dots:rgba(243,230,211,.1);--stripe:rgba(188,215,236,.07);--dimc:#2A1E19;--page:#1F1511;--card:#33261F;--field:#2B1F19;--fline:#5E473B;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#2A1E19;--surface:#3A2B24;--ink:#F3E6D3;--muted:#C9B49C;--line:#5A4235;--accent:#E9C98E;--accent-ink:#3B2620;--wing:#BCD7EC;--mine:#7A4A38;--mine-ink:#FBF4E6;--mine-act:#BCD7EC;--thought:#BCD7EC;--thbg:#2F4256;--danger:#E58B8B;--rom:#E58BA0;--clo:#7FAAD0;--hbg:#4A3027;--hink:#F3E6D3;--hsub:#D9C6AE;--chip:#E9C98E;--chip-ink:#3B2620;--av:#4A372E;--avink:#F3E6D3;--stkbg:#4A372E;--stkline:#E9C98E;--grid:rgba(243,230,211,.04);--dots:rgba(243,230,211,.1);--stripe:rgba(188,215,236,.07);--dimc:#2A1E19;--page:#1F1511;--card:#33261F;--field:#2B1F19;--fline:#5E473B;color-scheme:dark}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -274,6 +274,11 @@ body.wide .exitwide{display:block}
 body.ro .rofab{display:none}
 body.ro .roexit{display:flex}
 body.ro #relStrip,body.ro #stStrip,body.ro .composer,body.ro #btnChatSet,body.ro #btnBack,body.ro #btnTheme{display:none !important}
+
+:root[data-theme="light"] .me .bubble{background:#D9E6F0;border:1.5px solid #B3C9DC;color:#3A2620}
+:root[data-theme="light"] .me .body .say{color:#3A2620}
+:root[data-theme="light"] .me .body .nar{color:#3F5F7A}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]):not([data-theme="light"]) .me .bubble{background:#D9E6F0;border:1.5px solid #B3C9DC;color:#3A2620}:root:not([data-theme="dark"]):not([data-theme="light"]) .me .body .say{color:#3A2620}:root:not([data-theme="dark"]):not([data-theme="light"]) .me .body .nar{color:#3F5F7A}}
 </style>
 <footer class="composer">
   <button type="button" class="notechip" id="noteChip" hidden></button>
