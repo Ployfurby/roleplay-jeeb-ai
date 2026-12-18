@@ -1122,7 +1122,7 @@ function msAccept(t){
   }
   save(); render(true);
 }
-function msDismiss(t){ t.done = true; t.ok = false; state.msGap = curDay(); save(); render(true); }
+function msDismiss(t){ t.done = true; t.ok = false; state.msGap = curDay(); state.msGapN = state.msgs.length; save(); render(true); }
 async function msFinish(res, byUser){
   const m = state.mission; if(!m) return;
   if(res === 'ok' && (m.rew.c || m.rew.r)){
@@ -1130,7 +1130,7 @@ async function msFinish(res, byUser){
   }
   const lab = res === 'ok' ? 'สำเร็จ' : res === 'fail' ? 'ไม่สำเร็จ' : 'ถูกผู้เล่นยกเลิก';
   state.msEnd = { t: 'ภารกิจ “' + m.name + '” จบแล้ว ผล: ' + lab + (res === 'ok' && m.rew.t ? ' รางวัลเนื้อเรื่อง: ' + m.rew.t : '') + ' ห้ามเล่นภารกิจนี้ต่อและห้ามขึ้นภารกิจใหม่เอง', at: state.msgs.length };
-  state.msGap = curDay(); state.mission = null; save(); closeMission(); render(true); updateRel();
+  state.msGap = curDay(); state.msGapN = state.msgs.length; state.mission = null; save(); closeMission(); render(true); updateRel();
 }
 /* ---------- อีเวนต์สุ่ม ---------- */
 let evBusy = false, pendEv = null, introNote = '';
@@ -1233,8 +1233,8 @@ function msTail(upto){
     const el = msElapsed(), left = Math.max(0, m.days - el);
     r += ' ภารกิจที่รับ (บังคับ ห้ามเปลี่ยน): ' + m.name + (m.sum ? ' — ' + m.sum : '') + ' ตอนนี้เป็นวันที่ ' + Math.min(m.days, el + 1) + ' จาก ' + m.days + ' วัน เหลืออีก ' + left + ' วัน ห้ามเปลี่ยนเป้าหมายหรือจำนวนวัน ห้ามข้ามวันเกินหนึ่งวันต่อข้อความ ห้ามขึ้นภารกิจใหม่เอง ถ้าภารกิจจบตามเนื้อเรื่อง ให้ปิดท้ายข้อความด้วยป้าย [ภารกิจจบ: สำเร็จ] หรือ [ภารกิจจบ: ไม่สำเร็จ] ถ้ายังไม่จบ ไม่ต้องใส่';
   } else {
-    const gd = state.msGap, cd2 = curDay(), auto = state.settings.msAuto !== false && (gd == null || cd2 == null || cd2 - gd >= 1);
-    r += ' ภารกิจ (บังคับ): ยังไม่มีภารกิจ ห้ามพูดว่าภารกิจเริ่มแล้วและห้ามนับวันเอง ' + (auto ? 'เมื่อ {{char}} ตัวละครสมทบ หรือเหตุการณ์เสนอภารกิจ ให้ปิดท้ายด้วยป้าย' : 'ถ้า {{char}} มอบภารกิจ ให้ปิดท้ายด้วยป้าย') + ' [ภารกิจ: ชื่อ=… | ทำ=ไม่เกิน 40 ตัวอักษร | วัน=ไม่เกิน 7 | รางวัล=สนิท+N โรแมนติก+N]' + (auto ? ' เสนอใหม่ได้ตามบริบทโดยไม่ต้องรอให้ขอ ไม่ซ้ำภารกิจที่เพิ่งจบ' : ' ถ้าไม่ได้มอบ ไม่ต้องใส่');
+    const gd = state.msGap, cd2 = curDay(), auto = state.settings.msAuto !== false && (gd == null || cd2 == null || cd2 - gd >= 1 || (state.msGapN != null && state.msgs.length - state.msGapN >= 10)), due = auto && (gd != null || state.msgs.length >= 10);
+    r += ' ภารกิจ (บังคับ): ยังไม่มีภารกิจ ห้ามพูดว่าภารกิจเริ่มแล้วและห้ามนับวันเอง ' + (due ? 'ถึงเวลามีภารกิจใหม่ ภายใน 1-2 ข้อความนี้ ให้ตัวละครสมทบหรือเหตุการณ์ในฉากเสนอภารกิจที่เข้ากับเรื่องตอนนี้ ปิดท้ายด้วยป้าย' : auto ? 'เมื่อ {{char}} ตัวละครสมทบ หรือเหตุการณ์เสนอภารกิจ ให้ปิดท้ายด้วยป้าย' : 'ถ้า {{char}} มอบภารกิจ ให้ปิดท้ายด้วยป้าย') + ' [ภารกิจ: ชื่อ=… | ทำ=ไม่เกิน 40 ตัวอักษร | วัน=ไม่เกิน 7 | รางวัล=สนิท+N โรแมนติก+N]' + (due ? ' ไม่ซ้ำภารกิจที่เพิ่งจบ' : auto ? ' เสนอใหม่ได้ตามบริบทโดยไม่ต้องรอให้ขอ ไม่ซ้ำภารกิจที่เพิ่งจบ' : ' ถ้าไม่ได้มอบ ไม่ต้องใส่');
   }
   const e = state.msEnd; if(e && upto <= (e.at | 0) + 2) r += ' ' + e.t;
   return r;
