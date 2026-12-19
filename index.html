@@ -303,6 +303,37 @@ body.ro .hmenu{display:none !important}
 @keyframes jfl{0%,55%{box-shadow:0 0 0 3px var(--chip)}100%{box-shadow:0 0 0 0 transparent}}
 .hmenu input.hq{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--field);color:inherit;font:inherit;border-radius:10px;padding:8px 10px;margin:0 0 6px}
 .hmenu .hscroll{max-height:42vh;overflow-y:auto}
+.dzfab{position:absolute;left:12px;top:12px;z-index:6;width:44px;height:44px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.2);opacity:.94;cursor:pointer}
+.dzfab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dzfab .dzbadge{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;border-radius:99px;background:#E58BA0;color:#4A2F27;font:800 14px/20px sans-serif;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.dzfab .dzbadge[hidden]{display:none}
+body.ro .dzfab{display:none}
+.dzveil{position:fixed;inset:0;z-index:18;background:rgba(40,25,20,.25);display:flex;align-items:center;justify-content:center}
+.dzcard{position:relative;width:min(370px,85vw);height:67vh;height:min(67dvh,calc(100dvh - 40px));min-height:min(360px,calc(100vh - 40px));background:#FFF8E8;border-radius:20px;box-shadow:0 6px 24px rgba(0,0,0,.35);overflow:hidden;display:flex;flex-direction:column;color:#4A2F27;border:1px solid #E0CBA6;font-family:var(--font-ui);line-height:1.4}
+.dzspine{position:absolute;left:0;top:0;bottom:0;width:30px;background:#F1E2C6;border-right:1px solid #E0CBA6;z-index:2}
+.dzrings{position:absolute;left:6px;top:0;bottom:0;width:20px;z-index:3;display:flex;flex-direction:column;justify-content:space-around;padding:14px 0}
+.dzrings i{display:block;height:12px;border-radius:7px;background:linear-gradient(#8A5A44,#5E3A2B);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.3)}
+.dzclose{position:absolute;right:22px;top:-2px;width:34px;height:56px;padding:0;border:0;background:none;cursor:pointer;z-index:4}
+.dzclose svg{width:34px;height:56px;display:block}
+.dzhead{padding:16px 64px 4px 46px;position:relative;z-index:1}
+.dzhead b{font-size:19px;display:flex;align-items:center;gap:8px}
+.dzhead svg{width:26px;height:26px;fill:none;stroke:#7A4A38;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dzhead small{display:block;font-size:12.5px;color:#7A5B4C;margin-top:2px}
+.dzbar{padding:6px 18px 8px 46px;position:relative;z-index:1}
+.dzbar button{border:0;background:#E58BA0;color:#4A2F27;font:700 13.5px var(--font-ui);border-radius:99px;padding:7px 14px;cursor:pointer}
+.dzbar button:disabled{opacity:.6;cursor:default}
+.dzbody{flex:1;overflow:auto;position:relative;z-index:1;padding:6px 18px 18px 46px;background-image:linear-gradient(90deg,transparent 38px,#F0B3C1 38px,#F0B3C1 40px,transparent 40px),repeating-linear-gradient(to bottom,transparent 0 31px,#EBDDC0 31px 32px);background-attachment:scroll,local}
+.dzent{padding:12px 0 6px 14px}
+.dztape{display:inline-block;padding:3px 14px;font-weight:700;font-size:13.5px;box-shadow:0 1px 2px rgba(0,0,0,.18);line-height:1.3}
+.dztape.n{background:repeating-linear-gradient(135deg,#F6C9D3 0 8px,#FBE3E9 8px 16px);transform:rotate(-2deg);clip-path:polygon(4% 0,100% 0,96% 100%,0 100%)}
+.dztape.o{background:repeating-linear-gradient(135deg,#BCD7EC 0 8px,#DCEAF5 8px 16px);transform:rotate(1.5deg);clip-path:polygon(0 0,96% 0,100% 100%,4% 100%)}
+.dznew{display:inline-block;margin-left:8px;transform:rotate(6deg);background:#E58BA0;color:#4A2F27;font-weight:800;font-size:11.5px;border-radius:99px;padding:2px 10px;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.dztxt{font-size:15px;line-height:32px;margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.dzfoot{display:flex;justify-content:space-between;align-items:center;height:32px;font-size:12.5px;color:#7A5B4C}
+.dzfoot svg{width:16px;height:16px;vertical-align:-3px}
+.dzfoot button{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;padding:0 0 0 10px;cursor:pointer}
+.dzempty{padding:20px 4px;font-size:14px;line-height:32px;color:#7A5B4C;text-align:center}
+.mmore button:disabled{opacity:.55;cursor:default}
 .hmenu button.hopt small{display:block;color:var(--muted);font-size:11.5px}
 </style>
 <footer class="composer">
@@ -940,7 +971,7 @@ function normalize(o){
     o.settings = { ...defSettings(), ...o.settings, traits:{ ...defSettings().traits, ...(o.settings.traits||{}) } };
     o.assets = { ...defAssets(), ...o.assets };
     o.msgs = cleanMsgs(o.msgs);
-    if(!o.createdAt) o.createdAt = Date.now(); if(!Array.isArray(o.days)) o.days = []; if(!Array.isArray(o.support)) o.support = [];
+    if(!o.createdAt) o.createdAt = Date.now(); if(!Array.isArray(o.days)) o.days = []; if(!Array.isArray(o.diary)) o.diary = []; if(!Array.isArray(o.support)) o.support = [];
     o.summary = (o.summary && typeof o.summary.text==='string') ? { text:o.summary.text, upto:Math.max(0, o.summary.upto|0) } : { text:'', upto:0 };
     if(!Array.isArray(o.notes)) o.notes = []; o.noteCfg = { cap:13000, scenes:1, raw:30, ...(o.noteCfg || {}) }; o.noteCfg.scenes = 1; if(o.noteCfg.cap === 1500) o.noteCfg.cap = 13000; o.coveredId = o.coveredId || ''; o.draft = o.draft || null; o.snooze = o.snooze | 0; o.snoozeSc = o.snoozeSc | 0; o.status = stNorm(o.status); o.mission = msNorm(o.mission); delete o.supN; o.bonus = { r: (o.bonus && +o.bonus.r) || 0, c: (o.bonus && +o.bonus.c) || 0 }; o.msEnd = (o.msEnd && typeof o.msEnd.t === "string") ? { t: o.msEnd.t.slice(0, 300), at: o.msEnd.at | 0 } : null;
     if(!o.notes.length && o.summary.text.trim()){
@@ -1606,7 +1637,7 @@ function render(keepScroll){
   if(!keepScroll || atBottom) thread.scrollTop = thread.scrollHeight;
   btnSend.textContent = busy ? 'หยุด' : 'ส่ง'; btnSend.classList.toggle('stop', busy);
   statusEl.textContent = busy ? 'กำลังเขียนตอบ' : 'Ctrl + Enter เพื่อส่ง';
-  renderHeader(); updateRel(); updateStatus();
+  renderHeader(); updateRel(); updateStatus(); try{ dyUpdate(); }catch(e){}
 }
 
 /* ---------- dialogs ---------- */
@@ -1631,7 +1662,7 @@ async function delMsg(i){
 }
 function traitsText(){ const t = state.settings.traits; return TRAITS.map(([k,l]) => l + ': ' + t[k]).join(' | '); }
 function emoNames(){ return state.assets.emotions.map(e => e.name).join(' / '); }
-function buildInput(upto){
+function buildInput(upto, bare){
   const s = state.settings, S = (t) => sub(t, s);
   let setup = 'คุณกำลังเล่นบทโรลเพลเป็น ' + s.charName + ' ตอบเป็นตัวละครเท่านั้น ไม่ออกนอกบท ไม่เขียนการกระทำหรือความรู้สึกของ ' + s.userName + ' ทำตามพรอมนิสัยและกฎทั้งหมดด้านล่างอย่างเคร่งครัด\n\n=== พรอมนิสัยตัวละคร ===\n' + S(s.prompt);
   if(s.history.trim()) setup += '\n\n=== เรื่องราวเบื้องหลัง ===\n' + S(s.history);
@@ -1652,6 +1683,7 @@ function buildInput(upto){
   let tail = arr;
   const rawCap = Math.max(6, Math.min(30, (state.noteCfg && state.noteCfg.raw) || 30)); if(tail.length > rawCap){ tail = tail.slice(tail.length-rawCap); while(tail.length && tail[0].role!=='assistant') tail.shift(); }
   const out = [{ role:'user', content:setup }, ...tail];
+  if(bare === 'setup') return [out[0]];
   const last = out[out.length-1];
   let rem = s.rules.trim();
   if(s.langGuard) rem += ' ตอบเป็นภาษาไทยล้วน ห้ามมีภาษาอื่นปน ยกเว้นชื่อเฉพาะหรือคำที่ผู้เล่นใช้เอง';
@@ -2036,7 +2068,7 @@ async function run(msg){
       else { const k = state.msgs.indexOf(msg); if(k>=0){ state.msgs.splice(k,1); const pu = state.msgs[k - 1]; if(pu && pu.intro) state.msgs.splice(k - 1, 1); } }
     }
     if(state.msgs.includes(msg) && msg.alts[msg.idx] && !lastError) evRoll(msg);
-    save(); render(); setTimeout(checkNotes, 600);
+    save(); render(); setTimeout(checkNotes, 600); if(!lastError) setTimeout(diaryCheck, 900);
   }
 }
 function send(){
@@ -2326,8 +2358,8 @@ function drawChatSet(){
   toggleRow(g2, '🌐', 'ระบบป้องกันภาษาปน', 'langGuard', null, 'สั่งให้บอทตอบภาษาไทยล้วน');
   toggleRow(g2, '🎮', 'โหมดผู้คุมเกม', 'gmMode', null, 'บอทเล่าเรื่องและคุมตัวละครอื่นทุกตัว เหมือนเกมจีบ');
   if(s.msIntro === undefined) s.msIntro = true; if(s.msAuto === undefined) s.msAuto = true; if(s.evLazy === undefined) s.evLazy = true;
-  const lvRow = (ico, label, sub, key, opts, descs) => {
-    const cur = [1,2,3].includes(s[key]) ? s[key] : 2;
+  const lvRow = (ico, label, sub, key, opts, descs, def) => {
+    const cur = (Number.isInteger(s[key]) && s[key] >= 1 && s[key] <= opts.length) ? s[key] : (def || 2);
     const r = mk('div','crow2 static'); r.style.flexWrap = 'wrap'; r.style.gap = '8px'; r.append(mk('span','ico',ico)); const l = mk('span','lbl',label); l.appendChild(mk('small',null,sub)); r.appendChild(l);
     const sg = mk('div','seg'); sg.style.cssText = 'width:100%;margin-left:0'; sg.setAttribute('role','group'); sg.setAttribute('aria-label',label);
     opts.forEach((o,i) => { const b2 = mk('button',null,o); b2.type = 'button'; b2.style.flex = '1'; b2.setAttribute('aria-pressed', String(i+1 === cur)); if(i+1 === cur){ b2.style.background = 'var(--accent)'; b2.style.color = 'var(--accent-ink)'; b2.style.borderColor = 'var(--accent)'; } b2.addEventListener('click', () => { state.settings[key] = i+1; save(); drawChatSet(); }); sg.appendChild(b2); });
@@ -2338,6 +2370,12 @@ function drawChatSet(){
   const g4 = mk('div','grp'); c.appendChild(g4);
   g4.appendChild(lvRow('⏱️','ระดับการข้ามเวลา','ข้ามเวลาได้มากแค่ไหนในแต่ละข้อความ','timeLv',['ช้า','กลาง','เร็ว'],['ช้า: เวลาเดินละเอียดทีละช่วงสั้นๆ ไม่ข้ามเวลา','กลาง: เวลาเดินตามกิจกรรมจริง ไม่ข้ามเวลา','เร็ว: ข้ามช่วงเรื่อยๆ ได้ เช่น เดินทาง งานประจำ ครั้งละไม่เกินครึ่งวัน ฉากสำคัญยังเล่าทีละช่วง']));
   g4.appendChild(lvRow('📏','ระดับขนาดข้อความ','ความยาวที่บอทตอบแต่ละครั้ง','sizeLv',['สั้น','กลาง','ยาว'],['สั้น: ไม่เกินประมาณ 700 ตัวอักษร อ่านไว ประหยัดโควตา','กลาง: ไม่เกินประมาณ 1,500 ตัวอักษรต่อข้อความ','ยาว: ไม่เกินประมาณ 2,500 ตัวอักษร เล่าละเอียด กินโควตามากขึ้น']));
+  c.appendChild(mk('div','sect','ไดอารี่ / เสียงอ่าน'));
+  const g5 = mk('div','grp'); c.appendChild(g5);
+  if(s.diaryAuto === undefined) s.diaryAuto = true;
+  toggleRow(g5, '📔', 'ไดอารี่อัตโนมัติ', 'diaryAuto', null, 'เขียนไดอารี่ของวันที่ผ่านมาให้เอง เมื่อวันในเรื่องเปลี่ยน ใช้โควตาเอไอเพิ่มวันละ 1 ครั้ง');
+  g5.appendChild(lvRow('🔊','ส่วนที่อ่านออกเสียง','ใช้กับปุ่ม “อ่านออกเสียง” ใต้ข้อความบอท','ttsPart',['อ่านทั้งหมด','เฉพาะบทพูด'],['อ่านทั้งหมด: อ่านทั้งบรรยายและบทพูด','เฉพาะบทพูด: อ่านเฉพาะส่วนใน “ ” ข้ามบรรยาย'],1));
+  g5.appendChild(lvRow('🐢','ความเร็วเสียง','ความเร็วของเสียงอ่าน','ttsRate',['ช้า','ปกติ','เร็ว'],['ช้า: เสียงอ่านช้าลงเล็กน้อย','ปกติ: ความเร็วมาตรฐาน','เร็ว: เสียงอ่านเร็วขึ้น'],2));
   c.appendChild(mk('div','sect','ภารกิจ / ช้อยส์'));
   const g3 = mk('div','grp'); c.appendChild(g3);
   toggleRow(g3, '📜', 'บทปูทางหลังรับภารกิจ', 'msIntro', null, 'บอทเขียนบทเปิดสั้นๆ หลังกดรับภารกิจ');
@@ -3027,6 +3065,7 @@ function mkMore(m, i, isLast){
       thread.addEventListener('scroll', closeMore, { passive:true }); }
     if(!moreEl.hidden && moreEl._for === b){ closeMore(); return; }
     moreEl._for = b; moreEl.textContent = '';
+    moreEl.appendChild(ttsBtn(m));
     const bm = mkBtn(m.bm ? '✓ ยกเลิกบุ๊กมาร์ก' : '🔖 บุ๊กมาร์กฉากนี้', () => { closeMore(); m.bm = !m.bm; if(!m.bm) delete m.bm; save(); render(true); });
     moreEl.appendChild(bm);
     if(isLast && i > 0){
@@ -3046,6 +3085,128 @@ function jumpTo(i){
   el.scrollIntoView({ block:'center' }); el.classList.add('jflash'); setTimeout(() => el.classList.remove('jflash'), 1900);
 }
 function bodyText(m){ return String(textOf(m) || '').replace(/^[^\n]*\|[^\n]*\n+/, '').replace(/\s+/g, ' ').trim(); }
+/* ---------- ไดอารี่ตัวละคร + อ่านออกเสียง ---------- */
+ICONS.mail = '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>';
+ICONS.diary = '<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h12"/>';
+ICONS.speaker = '<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/>';
+ICONS.speed = '<path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-5"/>';
+VEC['📔'] = 'diary'; VEC['🔊'] = 'speaker'; VEC['🐢'] = 'speed';
+const DY_MAX = 60;
+let dyBtn = null, dyBusy = false, dyFresh = new Set();
+function dyList(){ if(!Array.isArray(state.diary)) state.diary = []; return state.diary; }
+function dyFmt(d){ const t = new Date(d * 86400000); return t.getUTCDate() + ' ' + TH_M[t.getUTCMonth()] + ' ' + t.getUTCFullYear(); }
+function dyMake(){
+  if(dyBtn) return dyBtn;
+  dyBtn = document.createElement('button'); dyBtn.type = 'button'; dyBtn.id = 'btnDiary'; dyBtn.className = 'dzfab'; dyBtn.setAttribute('aria-label', 'สมุดไดอารี่');
+  dyBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS.mail + '</svg><span class="dzbadge" hidden>+</span>';
+  dyBtn.addEventListener('click', dyOpen); $('stage').appendChild(dyBtn);
+  try{ new ResizeObserver(dyPlace).observe($('stBar')); }catch(e){}
+  return dyBtn;
+}
+function dyPlace(){ if(!dyBtn) return; const sb = $('stBar'); dyBtn.style.top = ((sb && !sb.hidden ? sb.offsetTop + sb.offsetHeight : 0) + 12) + 'px'; }
+function dyUpdate(){
+  if(!state) return; dyMake(); const n = dyList().filter(e => !e.read).length;
+  dyBtn.querySelector('.dzbadge').hidden = !n; dyBtn.setAttribute('aria-label', n ? 'สมุดไดอารี่ มีบันทึกใหม่ ' + n : 'สมุดไดอารี่'); dyPlace();
+}
+function dyMsgs(day){ let cd = null; const out = []; state.msgs.forEach(m => { if(m.role === 'assistant'){ const d = dayOf(textOf(m)); if(d != null) cd = d; } if(cd === day) out.push(m); }); return out; }
+async function dyGen(day, auto){
+  if(dyBusy) return false;
+  dyBusy = true; dyRefresh();
+  try{
+    const sample = await getSample(); if(!sample) throw { code:'unavailable', message:'หน้านี้ยังเรียก Claude ไม่ได้' };
+    const s = state.settings;
+    const chunk = dyMsgs(day).slice(-20).map(m => (m.role === 'user' ? s.userName : s.charName) + ': ' + (m.skip ? (m.intro ? '(รับภารกิจ “' + m.intro + '”)' : m.start ? '(' + s.charName + ' เริ่มชวนคุย)' : '(ข้ามไปต่อเรื่อง)') : bodyText(m).slice(0, 800))).join('\n');
+    const base = buildInput(state.msgs.length, 'setup')[0].content.replace(/\n\nเมื่อพร้อมแล้ว[^\n]*$/, '');
+    const ask = base + '\n\n=== เหตุการณ์ของวันที่ ' + dyFmt(day) + ' ===\n' + chunk + '\n\n' + sub('เขียนไดอารี่ของ {{char}} ประจำวันนี้ 3-4 ประโยค บุรุษที่หนึ่ง ใช้สรรพนามและน้ำเสียงตามข้อมูลตัวละคร เล่าเฉพาะสิ่งที่เกิดและรู้สึกในแชทวันนี้ ห้ามแต่งเหตุการณ์ใหม่ ห้ามเขียนความรู้สึกของ {{user}} เกินที่ปรากฏในแชท ตอบเป็นข้อความไดอารี่ล้วน ไม่มีหัวข้อ', s);
+    const res = await sample(ask, { cache:false });
+    const t = String((res && res.text) || '').replace(/\*/g, '').replace(/^[\s"“”]+|[\s"“”]+$/g, '').trim().slice(0, 700); if(!t) return false;
+    const open = !!document.getElementById('dyVeil'), L = dyList(), old = L.findIndex(e => e.day === day);
+    const ent = { day, text:t, read: !auto || open, at:Date.now() }; if(old >= 0) L[old] = ent; else L.push(ent);
+    L.sort((a, b) => a.day - b.day); while(L.length > DY_MAX) L.shift();
+    if(open) dyFresh.add(day);
+    save(); return true;
+  }catch(e){ if(!auto) flash(extractError(e) || 'เขียนไดอารี่ไม่สำเร็จ'); return false; }
+  finally{ dyBusy = false; dyUpdate(); dyRefresh(); }
+}
+function diaryCheck(){
+  try{
+    if(!state || busy || dyBusy) return; const cd = curDay(); if(cd == null) return;
+    if(state.dyLast == null || cd < state.dyLast){ state.dyLast = cd; save(); return; }
+    if(cd === state.dyLast) return;
+    const prev = state.dyLast; state.dyLast = cd; save();
+    if(state.settings.diaryAuto === false) return;
+    if(dyList().some(e => e.day === prev) || dyMsgs(prev).length < 3) return;
+    dyGen(prev, true).catch(() => {});
+  }catch(e){}
+}
+function dyClose(){ const v = document.getElementById('dyVeil'); if(v) v.remove(); dyFresh = new Set(); }
+function dyCopy(t){
+  const ok = () => flash('คัดลอกแล้ว');
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(ok, () => {}); return; }
+  const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); ok(); }catch(e){} ta.remove();
+}
+function dyOpen(){
+  dyClose(); dyFresh = new Set(dyList().filter(e => !e.read).map(e => e.day));
+  const v = document.createElement('div'); v.className = 'dzveil'; v.id = 'dyVeil';
+  v.addEventListener('click', (e) => { if(e.target === v) dyClose(); });
+  document.body.appendChild(v); dyRefresh();
+  if(dyList().some(e => !e.read)){ dyList().forEach(e => { e.read = true; }); save(); }
+  dyUpdate();
+}
+function dyRefresh(){
+  const v = document.getElementById('dyVeil'); if(!v || !state) return;
+  const L = dyList().slice().sort((a, b) => b.day - a.day), nm = state.settings.charName;
+  const card = document.createElement('div'); card.className = 'dzcard'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'สมุดไดอารี่');
+  const keep = v.querySelector('.dzbody'), top = keep ? keep.scrollTop : 0;
+  const sp = document.createElement('div'); sp.className = 'dzspine'; const rg = document.createElement('div'); rg.className = 'dzrings'; for(let k = 0; k < 16; k++) rg.appendChild(document.createElement('i'));
+  const cl = document.createElement('button'); cl.type = 'button'; cl.className = 'dzclose'; cl.setAttribute('aria-label', 'ปิดสมุดไดอารี่');
+  cl.innerHTML = '<svg viewBox="0 0 30 56" aria-hidden="true"><path d="M0 0h30v56l-15-12L0 56z" fill="#E58BA0"/><path d="M0 0h30v6H0z" fill="#D9708B"/><path d="M9.5 15l11 11M20.5 15l-11 11" stroke="#4A2F27" stroke-width="2.8" stroke-linecap="round"/></svg>'; cl.addEventListener('click', dyClose);
+  const hd = document.createElement('div'); hd.className = 'dzhead';
+  const b = document.createElement('b'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS.diary + '<path d="M10 8.5c0-1 1.4-1.6 2-.6.6-1 2-.4 2 .6 0 1.2-2 2.3-2 2.3s-2-1.1-2-2.3z" fill="#E58BA0" stroke="#D9708B" stroke-width="1"/></svg>'; b.appendChild(document.createTextNode('ไดอารี่ของ' + nm));
+  const sm = document.createElement('small'); sm.textContent = 'บันทึกลับๆ ที่เขาไม่เคยบอกใคร · ' + L.length + ' หน้'; hd.append(b, sm);
+  const bar = document.createElement('div'); bar.className = 'dzbar'; const wb = document.createElement('button'); wb.type = 'button'; wb.textContent = dyBusy ? 'กำลังเขียน…' : 'เขียนวันนี้ ✎'; wb.disabled = dyBusy;
+  wb.addEventListener('click', () => { const cd = curDay(); if(cd == null){ flash('ยังไม่มีวันที่ในเรื่องให้เขียน'); return; } dyGen(cd, false); }); bar.appendChild(wb);
+  const body = document.createElement('div'); body.className = 'dzbody';
+  if(!L.length){ const em = document.createElement('div'); em.className = 'dzempty'; em.textContent = 'ยังไม่มีไดอารี่ กด “เขียนวันนี้ ✎” ได้เลย' + (state.settings.diaryAuto === false ? '' : ' หรือรอให้วันในเรื่องเปลี่ยน'); body.appendChild(em); }
+  L.forEach(e => {
+    const en = document.createElement('div'); en.className = 'dzent'; const nw = dyFresh.has(e.day);
+    const tp = document.createElement('span'); tp.className = 'dztape ' + (nw ? 'n' : 'o'); tp.textContent = dyFmt(e.day); en.appendChild(tp);
+    if(nw){ const t2 = document.createElement('span'); t2.className = 'dznew'; t2.textContent = 'ใหม่ ♥'; en.appendChild(t2); }
+    const tx = document.createElement('div'); tx.className = 'dztxt'; tx.textContent = e.text;
+    const ft = document.createElement('div'); ft.className = 'dzfoot';
+    const dc = document.createElement('span'); dc.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:#E58BA0"><path d="M12 20.5s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.6c0 5.7-7.5 10.3-7.5 10.3z"/></svg> <svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;fill:#F0C36A"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>';
+    const ac = document.createElement('span'); const c1 = document.createElement('button'); c1.type = 'button'; c1.textContent = 'คัดลอก'; c1.addEventListener('click', () => dyCopy(dyFmt(e.day) + '\n' + e.text));
+    const c2 = document.createElement('button'); c2.type = 'button'; c2.textContent = 'ลบ'; c2.addEventListener('click', async () => { if(!(await confirmBox('ลบไดอารี่หน้านี้?'))) return; state.diary = dyList().filter(x => x !== e); save(); dyUpdate(); dyRefresh(); });
+    ac.append(c1, c2); ft.append(dc, ac); en.append(tx, ft); body.appendChild(en);
+  });
+  card.append(sp, rg, cl, hd, bar, body); v.textContent = ''; v.appendChild(card); body.scrollTop = top;
+}
+document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && document.getElementById('dyVeil')) dyClose(); });
+/* อ่านออกเสียง */
+let ttsFor = null, ttsTok = 0;
+function ttsStop(){ ttsTok++; try{ speechSynthesis.cancel(); }catch(e){} ttsFor = null; }
+function ttsAvail(){
+  if(!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return 'none';
+  const vs = speechSynthesis.getVoices ? speechSynthesis.getVoices() : []; return (vs.length && !vs.some(v => /^th/i.test(v.lang))) ? 'nothai' : 'ok';
+}
+function ttsText(m){
+  let t = String(textOf(m) || '').replace(/^[^\n]*\|[^\n]*\n+/, '');
+  if(state.settings.ttsPart === 2){ t = [...t.matchAll(/“([^”]*)”/g)].map(x => x[1]).join(' ... '); }
+  else t = t.replace(/[*“”【】]/g, '');
+  return t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/\s+/g, ' ').trim();
+}
+function ttsChunks(t){ const out = []; let cur = ''; t.split(' ').forEach(w => { if(cur && (cur + ' ' + w).length > 180){ out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; }); if(cur) out.push(cur); return out; }
+function ttsSpeak(m){
+  ttsStop(); const t = ttsText(m); if(!t){ flash(state.settings.ttsPart === 2 ? 'ข้อความนี้ไม่มีบทพูดให้อ่าน' : 'ไม่มีข้อความให้อ่าน'); return; }
+  const v = speechSynthesis.getVoices().find(x => /^th/i.test(x.lang)), rate = ({1:.85, 2:1, 3:1.2})[state.settings.ttsRate] || 1, parts = ttsChunks(t), tok = ++ttsTok; ttsFor = m;
+  parts.forEach((p, k) => { const u = new SpeechSynthesisUtterance(p); u.lang = 'th-TH'; if(v) u.voice = v; u.rate = rate; if(k === parts.length - 1) u.onend = u.onerror = () => { if(ttsTok === tok) ttsFor = null; }; speechSynthesis.speak(u); });
+}
+function ttsBtn(m){
+  const a = ttsAvail();
+  if(a !== 'ok'){ const b = mkBtn(a === 'none' ? 'เบราว์เซอร์นี้อ่านออกเสียงไม่ได้' : 'เครื่องนี้ยังไม่มีเสียงภาษาไทย', () => {}); b.disabled = true; return b; }
+  const on = ttsFor === m; return mkBtn(on ? '⏹ หยุดอ่าน' : '🔊 อ่านออกเสียง', () => { closeMore(); if(on) ttsStop(); else ttsSpeak(m); });
+}
+window.addEventListener('pagehide', ttsStop);
 /* ---------- เมนูตัวช่วย ---------- */
 (function(){
   const app = $('app'), btn = $('tHelp'); const menu = document.createElement('div'); menu.className = 'hmenu'; menu.id = 'hMenu'; menu.hidden = true; menu.setAttribute('role','menu'); app.appendChild(menu);
