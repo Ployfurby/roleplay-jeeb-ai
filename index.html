@@ -293,6 +293,17 @@ body.ro #relStrip,body.ro #stStrip,body.ro .composer,body.ro #btnChatSet,body.ro
 .hmenu .hchips{display:flex;flex-wrap:wrap;gap:6px;padding:0 4px 4px}
 .hmenu .hchips button{border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;border-radius:99px;padding:6px 12px;cursor:pointer}
 body.ro .hmenu{display:none !important}
+
+.mmore{position:fixed;z-index:40;min-width:190px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.24);padding:5px;font-size:14px;color:var(--ink)}
+.mmore[hidden]{display:none}
+.mmore button{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;font:inherit;padding:8px 10px;border-radius:8px;cursor:pointer}
+.mmore button:hover{background:var(--bg)}
+.mmore .mh{color:var(--muted);font-size:12px;padding:6px 10px 2px}
+.msg.jflash .bubble{animation:jfl 1.8s ease-out}
+@keyframes jfl{0%,55%{box-shadow:0 0 0 3px var(--chip)}100%{box-shadow:0 0 0 0 transparent}}
+.hmenu input.hq{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--field);color:inherit;font:inherit;border-radius:10px;padding:8px 10px;margin:0 0 6px}
+.hmenu .hscroll{max-height:42vh;overflow-y:auto}
+.hmenu button.hopt small{display:block;color:var(--muted);font-size:11.5px}
 </style>
 <footer class="composer">
   <button type="button" class="notechip" id="noteChip" hidden></button>
@@ -1559,6 +1570,7 @@ function buildMsg(m, i){
     acts.appendChild(mkBtn('แก้ไข', () => { editing.add(i); render(true); }));
     acts.appendChild(mkBtn('คัดลอก', () => copyText(textOf(m))));
     if(m.role==='assistant' && isLast && i>0) acts.appendChild(mkBtn('รีเจน', () => regen(i)));
+    if(m.role==='assistant') acts.appendChild(mkMore(m, i, isLast));
     if(m.role==='user') acts.appendChild(mkBtn('ส่งใหม่จากข้อความนี้', () => resendFrom(i)));
     if(i>0) acts.appendChild(mkBtn('ลบ', () => delMsg(i), 'del'));
     if(m.role==='assistant' && state.settings.relOn) host.appendChild(mkPts(m));
@@ -2991,6 +3003,49 @@ loadImgs().then(() => { render(true); return ensureSeed().then(() => { if($('hom
   $('btnRead').addEventListener('click', () => document.body.classList.add('ro'));
   $('btnReadX').addEventListener('click', () => document.body.classList.remove('ro')); })();
 
+
+/* ---------- เพิ่มเติม ▾ ใต้ข้อความบอท / บุ๊กมาร์ก / ตอบอีกแบบ ---------- */
+const MORE_NOTES = [
+  ['สั้นลง','ผู้เล่นขอให้เขียนใหม่ให้สั้นลงประมาณครึ่งหนึ่ง เน้นบทพูด เนื้อเรื่องเดิม'],
+  ['ยาวขึ้น','ผู้เล่นขอให้เขียนใหม่ให้ยาวขึ้น เล่าฉากและท่าทางละเอียดขึ้น เนื้อเรื่องเดิม ไม่เกินความยาวที่กำหนด'],
+  ['โรแมนติกขึ้น','ผู้เล่นขอให้เขียนใหม่ให้อบอุ่นและโรแมนติกขึ้น แสดงผ่านสายตา ระยะห่าง น้ำเสียง เนื้อเรื่องเดิม ไม่เกินระดับความสัมพันธ์ตอนนี้']
+];
+let moreEl = null;
+function closeMore(){ if(moreEl) moreEl.hidden = true; }
+function regenPreset(i, note){
+  if(busy) return;
+  const m = state.msgs[i]; if(!m || m.role !== 'assistant' || i < 1) return;
+  regenNote = note;
+  m._prev = { a: m.alts[m.idx], mt: Array.isArray(m.meta) ? m.meta[m.idx] : undefined }; m.alts = ['']; m.meta = []; m.idx = 0; editing.clear(); run(m);
+}
+function mkMore(m, i, isLast){
+  const b = mkBtn((m.bm ? '🔖 ' : '') + 'เพิ่มเติม ▾', (e) => {
+    e.stopPropagation();
+    if(!moreEl){ moreEl = document.createElement('div'); moreEl.className = 'mmore'; moreEl.setAttribute('role','menu'); document.body.appendChild(moreEl);
+      document.addEventListener('click', (ev) => { const pt = ev.composedPath ? ev.composedPath() : []; if(!pt.includes(moreEl)) closeMore(); });
+      document.addEventListener('keydown', (ev) => { if(ev.key === 'Escape') closeMore(); });
+      thread.addEventListener('scroll', closeMore, { passive:true }); }
+    if(!moreEl.hidden && moreEl._for === b){ closeMore(); return; }
+    moreEl._for = b; moreEl.textContent = '';
+    const bm = mkBtn(m.bm ? '✓ ยกเลิกบุ๊กมาร์ก' : '🔖 บุ๊กมาร์กฉากนี้', () => { closeMore(); m.bm = !m.bm; if(!m.bm) delete m.bm; save(); render(true); });
+    moreEl.appendChild(bm);
+    if(isLast && i > 0){
+      const h = document.createElement('div'); h.className = 'mh'; h.textContent = 'ตอบอีกแบบ'; moreEl.appendChild(h);
+      MORE_NOTES.forEach(([lab, note]) => moreEl.appendChild(mkBtn(lab, () => { closeMore(); regenPreset(i, note); })));
+    }
+    moreEl.hidden = false;
+    const r = b.getBoundingClientRect(), w = moreEl.offsetWidth, h2 = moreEl.offsetHeight;
+    let top = r.bottom + 4; if(top + h2 > window.innerHeight - 8) top = Math.max(8, r.top - h2 - 4);
+    moreEl.style.top = top + 'px'; moreEl.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+  });
+  return b;
+}
+function jumpTo(i){
+  if(i < state.msgs.length - viewN){ viewN = state.msgs.length - i + 5; render(true); }
+  const el = thread.querySelector('[data-i="' + i + '"]'); if(!el) return;
+  el.scrollIntoView({ block:'center' }); el.classList.add('jflash'); setTimeout(() => el.classList.remove('jflash'), 1900);
+}
+function bodyText(m){ return String(textOf(m) || '').replace(/^[^\n]*\|[^\n]*\n+/, '').replace(/\s+/g, ' ').trim(); }
 /* ---------- เมนูตัวช่วย ---------- */
 (function(){
   const app = $('app'), btn = $('tHelp'); const menu = document.createElement('div'); menu.className = 'hmenu'; menu.id = 'hMenu'; menu.hidden = true; menu.setAttribute('role','menu'); app.appendChild(menu);
@@ -3006,8 +3061,11 @@ loadImgs().then(() => { render(true); return ensureSeed().then(() => { if($('hom
       row('✎','ช่วยเขียนข้อความ', () => { close(); $('tWrite').click(); }),
       row('💬','ไอซ์เบรก (ช่วยผู้เล่นพูด)', () => ice()),
       row('🎭','ให้ตัวละครเริ่มคุยเอง', () => { close(); startOn(); }),
-      row('⏩','ทางลัดบอกเวลา', () => tm())
+      row('⏩','ทางลัดบอกเวลา', () => tm()),
+      row('🔎','ค้นหาในแชท', () => srch()),
+      row('🔖','ฉากที่บุ๊กมาร์กไว้', () => bms())
     );
+    menu.style.width = '';
   }
   function head(title, again){
     const h = mk('div','hhead'); const back = mk('button',null,'‹ กลับ'); back.type = 'button'; back.addEventListener('click', main); h.append(back, mk('span',null,title));
@@ -3020,6 +3078,31 @@ loadImgs().then(() => { render(true); return ensureSeed().then(() => { if($('hom
     while(pick.length < 3 && pool.length) pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
     pick.forEach(t => { const txt = sub(t, state.settings); const b = mk('button','hopt',txt); b.type = 'button'; b.addEventListener('click', () => { close(); fill(txt); }); menu.appendChild(b); });
     menu.appendChild(Object.assign(mk('div','hhead'), { textContent:'กดแล้วลงช่องพิมพ์ ให้แก้ก่อนส่งได้' }));
+  }
+
+  function list(arr, empty){
+    const w = mk('div','hscroll');
+    if(!arr.length){ w.appendChild(Object.assign(mk('div','hhead'), { textContent:empty })); return w; }
+    arr.forEach(i => { const m = state.msgs[i]; const t = bodyText(m); const b = mk('button','hopt'); b.type = 'button'; const who = m.role === 'user' ? state.settings.userName : state.settings.charName;
+      b.append(document.createTextNode(t.slice(0, 80) + (t.length > 80 ? '…' : '')), Object.assign(document.createElement('small'), { textContent:who + ' · ข้อความที่ ' + (i + 1) }));
+      b.addEventListener('click', () => { close(); jumpTo(i); }); w.appendChild(b); });
+    return w;
+  }
+  function srch(){
+    menu.textContent = ''; menu.style.width = 'min(380px, calc(100% - 24px))'; menu.appendChild(head('ค้นหาในแชท'));
+    const q = mk('input','hq'); q.type = 'search'; q.placeholder = 'พิมพ์คำที่ต้องการหา'; q.setAttribute('aria-label','ค้นหาในแชท'); menu.appendChild(q);
+    const box = mk('div'); menu.appendChild(box);
+    q.addEventListener('input', () => {
+      const k = q.value.trim().toLowerCase(); box.textContent = ''; if(!k) return;
+      const hit = []; for(let i = state.msgs.length - 1; i >= 0 && hit.length < 15; i--){ const m = state.msgs[i]; if(m.skip) continue; if(bodyText(m).toLowerCase().includes(k)) hit.push(i); }
+      box.appendChild(list(hit, 'ไม่พบข้อความที่มีคำนี้'));
+    });
+    setTimeout(() => q.focus(), 30);
+  }
+  function bms(){
+    menu.textContent = ''; menu.style.width = 'min(380px, calc(100% - 24px))'; menu.appendChild(head('ฉากที่บุ๊กมาร์กไว้'));
+    const hit = []; state.msgs.forEach((m, i) => { if(m.bm) hit.push(i); });
+    menu.appendChild(list(hit.reverse(), 'ยังไม่มีบุ๊กมาร์ก กด “เพิ่มเติม ▾” ใต้ข้อความบอทเพื่อบันทึก'));
   }
   function tm(){
     menu.textContent = ''; menu.appendChild(head('ทางลัดบอกเวลา'));
