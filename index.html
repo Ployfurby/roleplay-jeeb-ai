@@ -939,7 +939,7 @@ const SUP_IMG = {"ฮันจิ": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAA
 const EMO_SEED_NAMES = ['มีความสุข','เศร้า','โกรธ','เขินอาย','มั่นใจ','เฉยๆ','ตกใจ','อยากรู้','จริงจัง'];
 const KEY = 'levi-rp-v2', KEY1 = 'levi-rp-v1';
 const EMO_DEF = [['😊','มีความสุข'],['😢','เศร้า'],['😠','โกรธ'],['😳','เขินอาย'],['😌','มั่นใจ'],['😶','เฉยๆ'],['😱','ตกใจ'],['🤔','อยากรู้']];
-const ROM = [['เฉยๆ',0],['หวั่นไหว',800],['คนคุย',1800],['แฟน',3200],['แต่งงาน',5200]], ROM_MIN = 0, ROM_MAX = 6000;
+const ROM = [['เฉยๆ',0],['หวั่นไหว',800],['ใจเต้น',1800],['หลงรัก',3200],['รักหมดใจ',5200]], ROM_MIN = 0, ROM_MAX = 6000, ROM_OLD = { 'คนคุย':'ใจเต้น', 'แฟน':'หลงรัก', 'แต่งงาน':'รักหมดใจ' };
 const CLO = [['คู่อริ',-3000],['เกลียด',-1500],['คนรู้จัก',0],['เพื่อน',1200],['เพื่อนสนิท',2800],['เพื่อนตาย',4500]], CLO_MIN = -3000, CLO_MAX = 6000;
 const TRAITS = [
   ['social','บุคลิกภายนอก',[['Extrovert','Extrovert'],['Ambivert','Ambivert'],['Introvert','Introvert']]],
@@ -969,7 +969,7 @@ function stNorm(x){ x = x || {}; return { char: stClean(x.char) || 'ปกติ
 function normalize(o){
   if(o && o.settings && o.assets && Array.isArray(o.msgs)){
     o.settings = { ...defSettings(), ...o.settings, traits:{ ...defSettings().traits, ...(o.settings.traits||{}) } };
-    o.assets = { ...defAssets(), ...o.assets };
+    o.assets = { ...defAssets(), ...o.assets }; if(ROM_OLD[o.settings.romStart]) o.settings.romStart = ROM_OLD[o.settings.romStart];
     o.msgs = cleanMsgs(o.msgs);
     if(!o.createdAt) o.createdAt = Date.now(); if(!Array.isArray(o.days)) o.days = []; if(!Array.isArray(o.diary)) o.diary = []; if(!Array.isArray(o.support)) o.support = [];
     o.summary = (o.summary && typeof o.summary.text==='string') ? { text:o.summary.text, upto:Math.max(0, o.summary.upto|0) } : { text:'', upto:0 };
@@ -1128,7 +1128,7 @@ async function cropImage(file, max, opt){
 
 /* ---------- relationship ---------- */
 function lvl(list, v){ let n = list[0][0]; for(const [name, th] of list){ if(v >= th) n = name; } return n; }
-function startVal(list, name){ const x = list.find(l => l[0]===name); return x ? x[1] : 0; }
+function startVal(list, name){ name = ROM_OLD[name] || name; const x = list.find(l => l[0]===name); return x ? x[1] : 0; }
 function relNow(){
   const s = state.settings, rb = state.relBase; let r = rb ? rb.r : startVal(ROM, s.romStart), c = rb ? rb.c : startVal(CLO, s.cloStart);
   state.msgs.forEach(m => { if(m.role==='assistant'){ const t = metaOf(m); r += t.dr||0; c += t.dc||0; r = Math.max(ROM_MIN, Math.min(ROM_MAX, r)); c = Math.max(CLO_MIN, Math.min(CLO_MAX, c)); } });
@@ -1692,7 +1692,7 @@ function buildInput(upto, bare){
   if(s.emoOn) rem += ' แสดงอารมณ์ของ {{char}} ด้วยป้าย [อารมณ์: ชื่อ] ที่อยู่บรรทัดของตัวเองคั่นระหว่างย่อหน้า ให้วางป้ายไว้ก่อนย่อหน้าที่อารมณ์นั้นปรากฏ ใช้ 1-3 ป้ายต่อข้อความ ไม่ซ้ำอารมณ์เดิมติดกัน และถ้าอารมณ์ไม่เปลี่ยนใช้ป้ายเดียว เลือกชื่อจากรายการ: ' + emoNames() + ' (เลือกจากอารมณ์ของ {{char}} ตัวละครหลักเท่านั้น ไม่ใช่อารมณ์ของตัวละครสมทบหรือคนอื่นในฉาก) (ระบบซ่อนป้ายนี้ ห้ามพูดถึง)';
   if(s.relOn){
     const n = relNow();
-    rem += ' แล้วใส่ป้ายค่าความสัมพันธ์ [ค่า: โรแมนติก +N สนิท +N] N เป็นจำนวนเต็ม -150 ถึง 250 ที่เปลี่ยนจากเหตุการณ์ในข้อความนี้ ปกติ 0-40 ขยับช้าตามจังหวะความรักในการ์ด บวกมากเมื่อผู้เล่นทำให้ใจสั่นหรือไว้ใจ ติดลบเมื่อผู้เล่นทำร้ายใจหรือทรยศ ค่าปัจจุบัน โรแมนติก ' + n.r + ' (' + lvl(ROM, n.r) + ') สนิท ' + n.c + ' (' + lvl(CLO, n.c) + ') ให้พฤติกรรมของ {{char}} สอดคล้องกับระดับนี้ (ระบบซ่อนป้ายนี้ ห้ามพูดถึง)';
+    rem += ' แล้วใส่ป้ายค่าความสัมพันธ์ [ค่า: โรแมนติก +N สนิท +N] N เป็นจำนวนเต็ม -150 ถึง 250 ที่เปลี่ยนจากเหตุการณ์ในข้อความนี้ ปกติ 0-40 ขยับช้าตามจังหวะความรักในการ์ด บวกมากเมื่อผู้เล่นทำให้ใจสั่นหรือไว้ใจ ติดลบเมื่อผู้เล่นทำร้ายใจหรือทรยศ ค่าปัจจุบัน โรแมนติก ' + n.r + ' (' + lvl(ROM, n.r) + ') สนิท ' + n.c + ' (' + lvl(CLO, n.c) + ') ให้พฤติกรรมของ {{char}} สอดคล้องกับระดับนี้ นี่คือระดับความรู้สึก ไม่ใช่สถานะ ห้ามเล่นเป็นแฟนหรือสามีภรรยา เว้นแต่เรื่องราวพาไปถึงเอง (ระบบซ่อนป้ายนี้ ห้ามพูดถึง)';
   }
   { const stt = stNorm(state.status), lad = stt.ladder.join(' ');
     rem += ' สถานะปัจจุบันของเรื่อง (ใช้ประกอบการแสดงออก ไม่ต้องพูดถึงตรงๆ): สภาพของ {{char}} = ' + stt.char + ' ความสัมพันธ์ = ' + stt.rel + '.';
@@ -2342,7 +2342,7 @@ function drawChatSet(){
   toggleRow(g2, '💞', 'โหมดความสัมพันธ์ (ทดลอง)', 'relOn');
   if(s.relOn){
     const n = relNow(); const rf = (n.r - ROM_MIN) / (ROM_MAX - ROM_MIN) * 100, cf = (n.c - CLO_MIN) / (CLO_MAX - CLO_MIN) * 100;
-    const ICO = { 'เฉยๆ':'😐', 'หวั่นไหว':'💓', 'คนคุย':'💬', 'แฟน':'❤️', 'แต่งงาน':'💍' };
+    const ICO = { 'เฉยๆ':'😐', 'หวั่นไหว':'🙂', 'ใจเต้น':'💓', 'หลงรัก':'❤️', 'รักหมดใจ':'💞' };
     const card = mk('div','relcard'); const head = mk('div','relhead'); head.append(mk('span','relico', ICO[lvl(ROM, n.r)] || '💞'), mk('span','relname', lvl(ROM, n.r) + ' · ' + lvl(CLO, n.c))); card.appendChild(head);
     const bars = mk('div','relbars');
     [['rom', n.r, rf, '❤️', 'ค่าความโรแมนติก'], ['clo', n.c, cf, '🤝', 'ค่าความสนิท']].forEach(([k, v, f, mark, lab]) => {
@@ -2897,7 +2897,7 @@ function homePrompt(st, mode, text, cid){
   let add = '\n\n=== โหมดคุยเล่นบนหน้าหลัก (แยกจากแชทหลัก) ===\nนี่คือกล่องคำพูดสั้นๆ เหนือหัวของ ' + s.charName + ' บนหน้าหลักของแอป ไม่ใช่ฉากโรลเพลหลัก ผู้เล่นคือ ' + s.userName
     + '\nรูปแบบของกล่องนี้ (บังคับ ทับกฎรูปแบบแชทหลักทั้งหมด): ห้ามขึ้นบรรทัดวันที่/สถานที่/เวลา ห้ามใช้เครื่องหมาย | ห้ามบรรยายฉากหรือบรรยากาศ ห้ามมีตัวละครสมทบ ต้องมีบทพูด “…” ของ ' + s.charName + ' เสมอ พร้อมการกระทำสั้นๆ ไม่เกินหนึ่งวลี'
     + '\nตอบเป็น ' + s.charName + ' 1-2 ประโยค ไม่เกิน 120 ตัวอักษร เป็นคำพูดตรงๆ ถ้าต้องบรรยายให้ใช้ *…* สั้นๆ ไม่เกินหนึ่งวลี ไม่ใส่ป้าย [อารมณ์] หรือ [ค่า] ไม่ใส่ความคิดในใจ ไม่เขียนการกระทำหรือความรู้สึกของ ' + s.userName + ' และถ้ามีความใกล้ชิดให้ละมุนไม่โจ่งแจ้ง'
-    + '\nระดับความสัมพันธ์ตอนนี้: โรแมนติก ' + lvl(ROM, n.r) + ' สนิท ' + lvl(CLO, n.c) + ' (พูดให้เข้ากับระดับนี้ ไม่เกินกว่าที่เป็นอยู่)';
+    + '\nระดับความรู้สึกตอนนี้: โรแมนติก ' + lvl(ROM, n.r) + ' สนิท ' + lvl(CLO, n.c) + ' (เป็นระดับความรู้สึก ไม่ใช่สถานะ ห้ามเล่นเป็นแฟนหรือสามีภรรยา เว้นแต่เรื่องราวพาไปถึงเอง พูดให้เข้ากับระดับนี้ ไม่เกินกว่าที่เป็นอยู่)';
   if(sm) add += '\nสรุปเรื่องที่ผ่านมา: ' + sm;
   if(recent) add += '\nข้อความล่าสุดในแชทหลัก:\n' + recent;
   if(t.hist.length) add += '\nบทสนทนาบนหน้าหลักก่อนหน้านี้:\n' + t.hist.slice(-6).map(h => (h.who === 'user' ? s.userName : s.charName) + ': ' + h.text).join('\n');
