@@ -1028,6 +1028,7 @@ function save(){
 }
 function saveSoon(){ clearTimeout(saveT); $('bsSaved').textContent = 'กำลังบันทึก…'; saveT = setTimeout(() => { save(); $('bsSaved').textContent = saveFail ? 'บันทึกไม่สำเร็จ' : 'บันทึกแล้ว'; }, 350); }
 let busy = false, ctrl = null, sampleFn, sampleLoading = null, lastError = '';
+let ttsFor = null, ttsTok = 0, ttsKeep = [];
 const editing = new Set();
 const thread = $('thread'), input = $('input'), btnSend = $('btnSend'), statusEl = $('status');
 function textOf(m){ return m.role==='user' ? m.text : (m.alts[m.idx] || ''); }
@@ -1598,6 +1599,7 @@ function buildMsg(m, i){
       const nxt = mkBtn('▶', () => { m.idx = Math.min(m.alts.length-1, m.idx+1); save(); render(true); }); nxt.disabled = m.idx===m.alts.length-1; nxt.setAttribute('aria-label','เวอร์ชันถัดไป');
       const c = document.createElement('span'); c.textContent = (m.idx+1) + '/' + m.alts.length; a.append(prev, c, nxt); acts.appendChild(a);
     }
+    if(m.role==='assistant'){ const tb = ttsBtn(m); if(tb) acts.appendChild(tb); }
     acts.appendChild(mkBtn('แก้ไข', () => { editing.add(i); render(true); }));
     acts.appendChild(mkBtn('คัดลอก', () => copyText(textOf(m))));
     if(m.role==='assistant' && isLast && i>0) acts.appendChild(mkBtn('รีเจน', () => regen(i)));
@@ -3065,7 +3067,6 @@ function mkMore(m, i, isLast){
       thread.addEventListener('scroll', closeMore, { passive:true }); }
     if(!moreEl.hidden && moreEl._for === b){ closeMore(); return; }
     moreEl._for = b; moreEl.textContent = '';
-    moreEl.appendChild(ttsBtn(m));
     const bm = mkBtn(m.bm ? '✓ ยกเลิกบุ๊กมาร์ก' : '🔖 บุ๊กมาร์กฉากนี้', () => { closeMore(); m.bm = !m.bm; if(!m.bm) delete m.bm; save(); render(true); });
     moreEl.appendChild(bm);
     if(isLast && i > 0){
@@ -3183,8 +3184,7 @@ function dyRefresh(){
 }
 document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && document.getElementById('dyVeil')) dyClose(); });
 /* อ่านออกเสียง */
-let ttsFor = null, ttsTok = 0;
-function ttsStop(){ ttsTok++; try{ speechSynthesis.cancel(); }catch(e){} ttsFor = null; }
+function ttsStop(){ ttsTok++; try{ speechSynthesis.cancel(); }catch(e){} ttsFor = null; ttsKeep = []; try{ ttsRefresh(); }catch(e){} }
 function ttsAvail(){
   if(!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return 'none';
   const vs = speechSynthesis.getVoices ? speechSynthesis.getVoices() : []; return (vs.length && !vs.some(v => /^th/i.test(v.lang))) ? 'nothai' : 'ok';
@@ -3196,15 +3196,34 @@ function ttsText(m){
   return t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/\s+/g, ' ').trim();
 }
 function ttsChunks(t){ const out = []; let cur = ''; t.split(' ').forEach(w => { if(cur && (cur + ' ' + w).length > 180){ out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; }); if(cur) out.push(cur); return out; }
+function ttsMark(b, on){
+  b.textContent = ''; const ic = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('aria-hidden', 'true');
+  ic.style.cssText = 'width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:3px';
+  ic.innerHTML = ICONS.speaker; b.append(ic, document.createTextNode(on ? 'หยุด' : 'อ่าน'));
+  b.style.color = on ? '#E58BA0' : ''; b.style.fontWeight = on ? '700' : ''; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? 'หยุดอ่านออกเสียง' : 'อ่านออกเสียงข้อความนี้');
+}
+function ttsRefresh(){ document.querySelectorAll('button.ttsb').forEach(b => ttsMark(b, ttsFor === b._m)); }
+function ttsDone(tok){ if(ttsTok === tok){ ttsFor = null; ttsKeep = []; ttsRefresh(); } }
 function ttsSpeak(m){
-  ttsStop(); const t = ttsText(m); if(!t){ flash(state.settings.ttsPart === 2 ? 'ข้อความนี้ไม่มีบทพูดให้อ่าน' : 'ไม่มีข้อความให้อ่าน'); return; }
-  const v = speechSynthesis.getVoices().find(x => /^th/i.test(x.lang)), rate = ({1:.85, 2:1, 3:1.2})[state.settings.ttsRate] || 1, parts = ttsChunks(t), tok = ++ttsTok; ttsFor = m;
-  parts.forEach((p, k) => { const u = new SpeechSynthesisUtterance(p); u.lang = 'th-TH'; if(v) u.voice = v; u.rate = rate; if(k === parts.length - 1) u.onend = u.onerror = () => { if(ttsTok === tok) ttsFor = null; }; speechSynthesis.speak(u); });
+  ttsStop(); const t = ttsText(m); if(!t){ flash(state.settings.ttsPart === 2 ? 'ข้อความนี้ไม่มีบทพูดให้อ่าน' : 'ไม่มีข้อความให้อ่าน'); ttsRefresh(); return; }
+  const tok = ++ttsTok; ttsFor = m; ttsRefresh();
+  const go = () => {
+    if(ttsTok !== tok) return;
+    try{ speechSynthesis.resume(); }catch(e){}
+    const v = speechSynthesis.getVoices().find(x => /^th/i.test(x.lang)), rate = ({1:.85, 2:1, 3:1.2})[state.settings.ttsRate] || 1, parts = ttsChunks(t); let started = false; ttsKeep = [];
+    parts.forEach((p, k) => { const u = new SpeechSynthesisUtterance(p); u.lang = 'th-TH'; if(v) u.voice = v; u.rate = rate; if(k === 0) u.onstart = () => { started = true; };
+      if(k === parts.length - 1) u.onend = u.onerror = () => ttsDone(tok); ttsKeep.push(u); speechSynthesis.speak(u); });
+    setTimeout(() => { if(ttsTok === tok && !started){ ttsStop(); ttsRefresh(); flash('เสียงไม่เริ่ม เบราว์เซอร์หรือเครื่องนี้อาจไม่เล่นเสียงอ่านจากหน้านี้'); } }, 3000);
+  };
+  setTimeout(() => {
+    if(ttsTok !== tok) return;
+    if(speechSynthesis.getVoices().length) return go();
+    let fin = false; const run1 = () => { if(fin) return; fin = true; go(); }; try{ speechSynthesis.addEventListener('voiceschanged', run1, { once:true }); }catch(e){} setTimeout(run1, 1000);
+  }, 100);
 }
 function ttsBtn(m){
-  const a = ttsAvail();
-  if(a !== 'ok'){ const b = mkBtn(a === 'none' ? 'เบราว์เซอร์นี้อ่านออกเสียงไม่ได้' : 'เครื่องนี้ยังไม่มีเสียงภาษาไทย', () => {}); b.disabled = true; return b; }
-  const on = ttsFor === m; return mkBtn(on ? '⏹ หยุดอ่าน' : '🔊 อ่านออกเสียง', () => { closeMore(); if(on) ttsStop(); else ttsSpeak(m); });
+  if(ttsAvail() !== 'ok') return null;
+  const b = mkBtn('', () => { if(ttsFor === m) ttsStop(); else ttsSpeak(m); ttsRefresh(); }, 'ttsb'); b._m = m; ttsMark(b, ttsFor === m); return b;
 }
 window.addEventListener('pagehide', ttsStop);
 /* ---------- เมนูตัวช่วย ---------- */
