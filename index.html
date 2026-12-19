@@ -333,7 +333,6 @@ body.ro .dzfab{display:none}
 .dzfoot svg{width:16px;height:16px;vertical-align:-3px}
 .dzfoot button{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;padding:0 0 0 10px;cursor:pointer}
 .dzempty{padding:20px 4px;font-size:14px;line-height:32px;color:#7A5B4C;text-align:center}
-.mmore button:disabled{opacity:.55;cursor:default}
 .hmenu button.hopt small{display:block;color:var(--muted);font-size:11.5px}
 </style>
 <footer class="composer">
@@ -1028,7 +1027,6 @@ function save(){
 }
 function saveSoon(){ clearTimeout(saveT); $('bsSaved').textContent = 'กำลังบันทึก…'; saveT = setTimeout(() => { save(); $('bsSaved').textContent = saveFail ? 'บันทึกไม่สำเร็จ' : 'บันทึกแล้ว'; }, 350); }
 let busy = false, ctrl = null, sampleFn, sampleLoading = null, lastError = '';
-let ttsFor = null, ttsTok = 0, ttsKeep = [];
 const editing = new Set();
 const thread = $('thread'), input = $('input'), btnSend = $('btnSend'), statusEl = $('status');
 function textOf(m){ return m.role==='user' ? m.text : (m.alts[m.idx] || ''); }
@@ -1599,7 +1597,6 @@ function buildMsg(m, i){
       const nxt = mkBtn('▶', () => { m.idx = Math.min(m.alts.length-1, m.idx+1); save(); render(true); }); nxt.disabled = m.idx===m.alts.length-1; nxt.setAttribute('aria-label','เวอร์ชันถัดไป');
       const c = document.createElement('span'); c.textContent = (m.idx+1) + '/' + m.alts.length; a.append(prev, c, nxt); acts.appendChild(a);
     }
-    if(m.role==='assistant'){ const tb = ttsBtn(m); if(tb) acts.appendChild(tb); }
     acts.appendChild(mkBtn('แก้ไข', () => { editing.add(i); render(true); }));
     acts.appendChild(mkBtn('คัดลอก', () => copyText(textOf(m))));
     if(m.role==='assistant' && isLast && i>0) acts.appendChild(mkBtn('รีเจน', () => regen(i)));
@@ -2372,12 +2369,10 @@ function drawChatSet(){
   const g4 = mk('div','grp'); c.appendChild(g4);
   g4.appendChild(lvRow('⏱️','ระดับการข้ามเวลา','ข้ามเวลาได้มากแค่ไหนในแต่ละข้อความ','timeLv',['ช้า','กลาง','เร็ว'],['ช้า: เวลาเดินละเอียดทีละช่วงสั้นๆ ไม่ข้ามเวลา','กลาง: เวลาเดินตามกิจกรรมจริง ไม่ข้ามเวลา','เร็ว: ข้ามช่วงเรื่อยๆ ได้ เช่น เดินทาง งานประจำ ครั้งละไม่เกินครึ่งวัน ฉากสำคัญยังเล่าทีละช่วง']));
   g4.appendChild(lvRow('📏','ระดับขนาดข้อความ','ความยาวที่บอทตอบแต่ละครั้ง','sizeLv',['สั้น','กลาง','ยาว'],['สั้น: ไม่เกินประมาณ 700 ตัวอักษร อ่านไว ประหยัดโควตา','กลาง: ไม่เกินประมาณ 1,500 ตัวอักษรต่อข้อความ','ยาว: ไม่เกินประมาณ 2,500 ตัวอักษร เล่าละเอียด กินโควตามากขึ้น']));
-  c.appendChild(mk('div','sect','ไดอารี่ / เสียงอ่าน'));
+  c.appendChild(mk('div','sect','ไดอารี่'));
   const g5 = mk('div','grp'); c.appendChild(g5);
   if(s.diaryAuto === undefined) s.diaryAuto = true;
   toggleRow(g5, '📔', 'ไดอารี่อัตโนมัติ', 'diaryAuto', null, 'เขียนไดอารี่ของวันที่ผ่านมาให้เอง เมื่อวันในเรื่องเปลี่ยน ใช้โควตาเอไอเพิ่มวันละ 1 ครั้ง');
-  g5.appendChild(lvRow('🔊','ส่วนที่อ่านออกเสียง','ใช้กับปุ่ม “อ่านออกเสียง” ใต้ข้อความบอท','ttsPart',['อ่านทั้งหมด','เฉพาะบทพูด'],['อ่านทั้งหมด: อ่านทั้งบรรยายและบทพูด','เฉพาะบทพูด: อ่านเฉพาะส่วนใน “ ” ข้ามบรรยาย'],1));
-  g5.appendChild(lvRow('🐢','ความเร็วเสียง','ความเร็วของเสียงอ่าน','ttsRate',['ช้า','ปกติ','เร็ว'],['ช้า: เสียงอ่านช้าลงเล็กน้อย','ปกติ: ความเร็วมาตรฐาน','เร็ว: เสียงอ่านเร็วขึ้น'],2));
   c.appendChild(mk('div','sect','ภารกิจ / ช้อยส์'));
   const g3 = mk('div','grp'); c.appendChild(g3);
   toggleRow(g3, '📜', 'บทปูทางหลังรับภารกิจ', 'msIntro', null, 'บอทเขียนบทเปิดสั้นๆ หลังกดรับภารกิจ');
@@ -3089,9 +3084,7 @@ function bodyText(m){ return String(textOf(m) || '').replace(/^[^\n]*\|[^\n]*\n+
 /* ---------- ไดอารี่ตัวละคร + อ่านออกเสียง ---------- */
 ICONS.mail = '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>';
 ICONS.diary = '<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h12"/>';
-ICONS.speaker = '<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/>';
-ICONS.speed = '<path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4-5"/>';
-VEC['📔'] = 'diary'; VEC['🔊'] = 'speaker'; VEC['🐢'] = 'speed';
+VEC['📔'] = 'diary';
 const DY_MAX = 60;
 let dyBtn = null, dyBusy = false, dyFresh = new Set();
 function dyList(){ if(!Array.isArray(state.diary)) state.diary = []; return state.diary; }
@@ -3183,49 +3176,6 @@ function dyRefresh(){
   card.append(sp, rg, cl, hd, bar, body); v.textContent = ''; v.appendChild(card); body.scrollTop = top;
 }
 document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && document.getElementById('dyVeil')) dyClose(); });
-/* อ่านออกเสียง */
-function ttsStop(){ ttsTok++; try{ speechSynthesis.cancel(); }catch(e){} ttsFor = null; ttsKeep = []; try{ ttsRefresh(); }catch(e){} }
-function ttsAvail(){
-  if(!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return 'none';
-  const vs = speechSynthesis.getVoices ? speechSynthesis.getVoices() : []; return (vs.length && !vs.some(v => /^th/i.test(v.lang))) ? 'nothai' : 'ok';
-}
-function ttsText(m){
-  let t = String(textOf(m) || '').replace(/^[^\n]*\|[^\n]*\n+/, '');
-  if(state.settings.ttsPart === 2){ t = [...t.matchAll(/“([^”]*)”/g)].map(x => x[1]).join(' ... '); }
-  else t = t.replace(/[*“”【】]/g, '');
-  return t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/\s+/g, ' ').trim();
-}
-function ttsChunks(t){ const out = []; let cur = ''; t.split(' ').forEach(w => { if(cur && (cur + ' ' + w).length > 180){ out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; }); if(cur) out.push(cur); return out; }
-function ttsMark(b, on){
-  b.textContent = ''; const ic = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('aria-hidden', 'true');
-  ic.style.cssText = 'width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:3px';
-  ic.innerHTML = ICONS.speaker; b.append(ic, document.createTextNode(on ? 'หยุด' : 'อ่าน'));
-  b.style.color = on ? '#E58BA0' : ''; b.style.fontWeight = on ? '700' : ''; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? 'หยุดอ่านออกเสียง' : 'อ่านออกเสียงข้อความนี้');
-}
-function ttsRefresh(){ document.querySelectorAll('button.ttsb').forEach(b => ttsMark(b, ttsFor === b._m)); }
-function ttsDone(tok){ if(ttsTok === tok){ ttsFor = null; ttsKeep = []; ttsRefresh(); } }
-function ttsSpeak(m){
-  ttsStop(); const t = ttsText(m); if(!t){ flash(state.settings.ttsPart === 2 ? 'ข้อความนี้ไม่มีบทพูดให้อ่าน' : 'ไม่มีข้อความให้อ่าน'); ttsRefresh(); return; }
-  const tok = ++ttsTok; ttsFor = m; ttsRefresh();
-  const go = () => {
-    if(ttsTok !== tok) return;
-    try{ speechSynthesis.resume(); }catch(e){}
-    const v = speechSynthesis.getVoices().find(x => /^th/i.test(x.lang)), rate = ({1:.85, 2:1, 3:1.2})[state.settings.ttsRate] || 1, parts = ttsChunks(t); let started = false; ttsKeep = [];
-    parts.forEach((p, k) => { const u = new SpeechSynthesisUtterance(p); u.lang = 'th-TH'; if(v) u.voice = v; u.rate = rate; if(k === 0) u.onstart = () => { started = true; };
-      if(k === parts.length - 1) u.onend = u.onerror = () => ttsDone(tok); ttsKeep.push(u); speechSynthesis.speak(u); });
-    setTimeout(() => { if(ttsTok === tok && !started){ ttsStop(); ttsRefresh(); flash('เสียงไม่เริ่ม เบราว์เซอร์หรือเครื่องนี้อาจไม่เล่นเสียงอ่านจากหน้านี้'); } }, 3000);
-  };
-  setTimeout(() => {
-    if(ttsTok !== tok) return;
-    if(speechSynthesis.getVoices().length) return go();
-    let fin = false; const run1 = () => { if(fin) return; fin = true; go(); }; try{ speechSynthesis.addEventListener('voiceschanged', run1, { once:true }); }catch(e){} setTimeout(run1, 1000);
-  }, 100);
-}
-function ttsBtn(m){
-  if(ttsAvail() !== 'ok') return null;
-  const b = mkBtn('', () => { if(ttsFor === m) ttsStop(); else ttsSpeak(m); ttsRefresh(); }, 'ttsb'); b._m = m; ttsMark(b, ttsFor === m); return b;
-}
-window.addEventListener('pagehide', ttsStop);
 /* ---------- เมนูตัวช่วย ---------- */
 (function(){
   const app = $('app'), btn = $('tHelp'); const menu = document.createElement('div'); menu.className = 'hmenu'; menu.id = 'hMenu'; menu.hidden = true; menu.setAttribute('role','menu'); app.appendChild(menu);
