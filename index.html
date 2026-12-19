@@ -279,10 +279,24 @@ body.ro #relStrip,body.ro #stStrip,body.ro .composer,body.ro #btnChatSet,body.ro
 :root[data-theme="light"] .me .body .say{color:#3A2620}
 :root[data-theme="light"] .me .body .nar{color:#3F5F7A}
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]):not([data-theme="light"]) .me .bubble{background:#D9E6F0;border:1.5px solid #B3C9DC;color:#3A2620}:root:not([data-theme="dark"]):not([data-theme="light"]) .me .body .say{color:#3A2620}:root:not([data-theme="dark"]):not([data-theme="light"]) .me .body .nar{color:#3F5F7A}}
+
+.tools #tSug{display:none}
+.tools #tWrite:not([aria-pressed="true"]){display:none}
+.tools #tHelp[aria-expanded="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.hmenu{position:absolute;left:12px;bottom:calc(var(--cmpH,70px) + 8px);z-index:30;width:262px;max-width:calc(100% - 24px);background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.22);padding:6px;font-size:14px;color:var(--ink)}
+.hmenu[hidden]{display:none}
+.hmenu button.hitem{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:transparent;color:inherit;font:inherit;padding:9px 10px;border-radius:9px;cursor:pointer}
+.hmenu button.hitem:hover,.hmenu button.hitem:focus-visible{background:var(--bg)}
+.hmenu .hhead{display:flex;justify-content:space-between;align-items:center;padding:4px 8px 6px;color:var(--muted);font-size:12.5px}
+.hmenu .hhead button{border:0;background:transparent;color:var(--accent);font:inherit;cursor:pointer;padding:2px 4px}
+.hmenu button.hopt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;line-height:1.45;padding:8px 10px;border-radius:10px;margin:0 0 6px;cursor:pointer}
+.hmenu .hchips{display:flex;flex-wrap:wrap;gap:6px;padding:0 4px 4px}
+.hmenu .hchips button{border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;border-radius:99px;padding:6px 12px;cursor:pointer}
+body.ro .hmenu{display:none !important}
 </style>
 <footer class="composer">
   <button type="button" class="notechip" id="noteChip" hidden></button>
-  <div class="tools"><button type="button" id="tAct" aria-label="ครอบการกระทำด้วยดอกจัน">* *</button><button type="button" id="tSay" aria-label="ครอบบทพูดด้วยเครื่องหมายคำพูด">“ ”</button><button type="button" id="tSkip" aria-label="ไปต่อ ให้เรื่องดำเนินต่อ"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="5 6 11 12 5 18"/><polyline points="12 6 18 12 12 18"/></svg><span>ไปต่อ</span></button><button type="button" id="tSug" aria-haspopup="dialog" aria-label="แนะนำบท ให้เอไอเสนอบทตอบของผู้เล่น"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span>แนะนำบท</span></button><button type="button" id="tWrite" aria-label="ช่วยเขียนข้อความ เอไอเขียนบทต่อไปของผู้เล่นใส่ช่องพิมพ์ทันที" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19l-4 1z"/><path d="M19 14v4M17 16h4"/></svg></button><span class="sp"></span><button type="button" id="tWide" aria-label="ขยายช่องพิมพ์และเปิดตัวช่วยเขียนบทต่อ" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 9 4 4 9 4"/><polyline points="20 9 20 4 15 4"/><polyline points="4 15 4 20 9 20"/><polyline points="20 15 20 20 15 20"/></svg><span id="tWideL">ขยาย</span></button></div>
+  <div class="tools"><button type="button" id="tAct" aria-label="ครอบการกระทำด้วยดอกจัน">* *</button><button type="button" id="tSay" aria-label="ครอบบทพูดด้วยเครื่องหมายคำพูด">“ ”</button><button type="button" id="tSkip" aria-label="ไปต่อ ให้เรื่องดำเนินต่อ"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="5 6 11 12 5 18"/><polyline points="12 6 18 12 12 18"/></svg><span>ไปต่อ</span></button><button type="button" id="tHelp" aria-haspopup="menu" aria-expanded="false" aria-label="ตัวช่วย"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span>ตัวช่วย ▾</span></button><button type="button" id="tSug" aria-haspopup="dialog" aria-label="แนะนำบท ให้เอไอเสนอบทตอบของผู้เล่น"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span>แนะนำบท</span></button><button type="button" id="tWrite" aria-label="ช่วยเขียนข้อความ เอไอเขียนบทต่อไปของผู้เล่นใส่ช่องพิมพ์ทันที" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 013 3L8 19l-4 1z"/><path d="M19 14v4M17 16h4"/></svg></button><span class="sp"></span><button type="button" id="tWide" aria-label="ขยายช่องพิมพ์และเปิดตัวช่วยเขียนบทต่อ" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="4 9 4 4 9 4"/><polyline points="20 9 20 4 15 4"/><polyline points="4 15 4 20 9 20"/><polyline points="20 15 20 20 15 20"/></svg><span id="tWideL">ขยาย</span></button></div>
   <section class="aihelp" id="aiHelp" hidden aria-label="ให้เอไอช่วยเขียนบทต่อ">
     <h4>ให้เอไอช่วยเขียนบทต่อของคุณ</h4>
     <div class="assist-host" id="aiAsHost"></div><textarea id="aiGuide" rows="2" placeholder="แนวทาง เช่น ให้พลอยเขินแต่ไม่ยอมรับ ตอบสั้นๆ หลบสายตา (เว้นว่างได้ เอไอจะต่อจากข้อความล่าสุดเอง)" aria-label="แนวทางสำหรับบทต่อ"></textarea>
@@ -1622,7 +1636,7 @@ function buildInput(upto){
   setup += '\n\nเมื่อพร้อมแล้ว ฉากเปิดด้านล่างคือข้อความแรกของ ' + s.charName + ' เล่นต่อจากฉากนั้น';
   const arr = [];
   const from = nt ? Math.min(covIdx(), upto) : 0;
-  for(let k=from;k<upto;k++){ const m = state.msgs[k]; let c = textOf(m); if(m.intro) c = '(ooc: ผู้เล่นรับภารกิจ “' + m.intro + '” แล้ว)'; else if(m.skip) c = '(ooc: ผู้เล่นขอข้ามไปต่อ ให้เรื่องดำเนินต่อไปข้างหน้าเอง ' + s.charName + ' เป็นฝ่ายเริ่มหรือพาเหตุการณ์ไปต่อ เวลาเดินหน้าได้เล็กน้อยตามธรรมชาติ ห้ามเขียนคำพูด การกระทำ หรือความรู้สึกของ ' + s.userName + ' จบด้วยจังหวะที่เปิดให้ ' + s.userName + ' ตอบ)'; if(!c.trim()) continue; arr.push({ role:m.role, content:c }); }
+  for(let k=from;k<upto;k++){ const m = state.msgs[k]; let c = textOf(m); if(m.intro) c = '(ooc: ผู้เล่นรับภารกิจ “' + m.intro + '” แล้ว)'; else if(m.start) c = '(ooc: ผู้เล่นให้ ' + s.charName + ' เป็นฝ่ายเริ่มชวนคุยเรื่องเล็กๆ ที่เข้ากับฉากและนิสัยของตัวเอง ไม่ข้ามเวลา ห้ามเขียนคำพูด การกระทำ หรือความรู้สึกของ ' + s.userName + ' จบด้วยจังหวะที่เปิดให้ ' + s.userName + ' ตอบ)'; else if(m.skip) c = '(ooc: ผู้เล่นขอข้ามไปต่อ ให้เรื่องดำเนินต่อไปข้างหน้าเอง ' + s.charName + ' เป็นฝ่ายเริ่มหรือพาเหตุการณ์ไปต่อ เวลาเดินหน้าได้เล็กน้อยตามธรรมชาติ ห้ามเขียนคำพูด การกระทำ หรือความรู้สึกของ ' + s.userName + ' จบด้วยจังหวะที่เปิดให้ ' + s.userName + ' ตอบ)'; if(!c.trim()) continue; arr.push({ role:m.role, content:c }); }
   let tail = arr;
   const rawCap = Math.max(6, Math.min(30, (state.noteCfg && state.noteCfg.raw) || 30)); if(tail.length > rawCap){ tail = tail.slice(tail.length-rawCap); while(tail.length && tail[0].role!=='assistant') tail.shift(); }
   const out = [{ role:'user', content:setup }, ...tail];
@@ -2976,6 +2990,53 @@ loadImgs().then(() => { render(true); return ensureSeed().then(() => { if($('hom
   if(window.ResizeObserver) new ResizeObserver(setH).observe(cp); window.addEventListener('resize', setH); setH();
   $('btnRead').addEventListener('click', () => document.body.classList.add('ro'));
   $('btnReadX').addEventListener('click', () => document.body.classList.remove('ro')); })();
+
+/* ---------- เมนูตัวช่วย ---------- */
+(function(){
+  const app = $('app'), btn = $('tHelp'); const menu = document.createElement('div'); menu.className = 'hmenu'; menu.id = 'hMenu'; menu.hidden = true; menu.setAttribute('role','menu'); app.appendChild(menu);
+  const ICE = ['*ยื่นถ้วยชาให้* “{{char}}ยังไม่ได้พักเลยใช่ไหมคะ”','*เงยหน้ามองท้องฟ้า* “เมื่อก่อน {{char}} เคยมองดาวแบบนี้บ้างไหมคะ”','“วันนี้มีอะไรที่ฉันช่วย {{char}} ได้บ้างไหมคะ”','*นั่งลงข้างๆ เงียบๆ ก่อนเอ่ยเบาๆ* “ขอนั่งตรงนี้ด้วยได้ไหมคะ”','“{{char}} ชอบทำอะไรที่สุดตอนได้พักคะ”','*ยิ้มบางๆ* “ฉันอยากรู้จัก {{char}} ให้มากขึ้นอีกหน่อยค่ะ เล่าเรื่องที่ไม่เคยเล่าให้ใครฟังได้ไหมคะ”','“ถ้าไม่ต้องรบแล้ว {{char}} อยากทำอะไรเป็นอย่างแรกคะ”','*หยิบของว่างออกมาแบ่งให้* “กินด้วยกันไหมคะ ฉันเตรียมมาเผื่อ”','“มีเรื่องอะไรที่ทำให้ {{char}} ยิ้มได้บ้างไหมคะ”','*มองรอบๆ ก่อนถามเบาๆ* “ที่นี่เงียบดีนะคะ {{char}} มาที่นี่บ่อยไหมคะ”'];
+  const TIME = ['*ผ่านไปครู่หนึ่ง*','*ผ่านไปราวครึ่งชั่วโมง*','*ตกเย็นของวันเดียวกัน*','*เช้าวันรุ่งขึ้น*','*ผ่านไปสองสามวัน*'];
+  const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded','false'); };
+  const fill = (t) => { input.value = t; input.dispatchEvent(new Event('input', { bubbles:true })); input.focus(); };
+  const row = (ico, label, fn) => { const b = mk('button','hitem'); b.type = 'button'; b.setAttribute('role','menuitem'); b.append(mk('span',null,ico), mk('span',null,label)); b.addEventListener('click', fn); return b; };
+  function main(){
+    menu.textContent = '';
+    menu.append(
+      row('💡','แนะนำบท', () => { close(); $('tSug').click(); }),
+      row('✎','ช่วยเขียนข้อความ', () => { close(); $('tWrite').click(); }),
+      row('💬','ไอซ์เบรก (ช่วยผู้เล่นพูด)', () => ice()),
+      row('🎭','ให้ตัวละครเริ่มคุยเอง', () => { close(); startOn(); }),
+      row('⏩','ทางลัดบอกเวลา', () => tm())
+    );
+  }
+  function head(title, again){
+    const h = mk('div','hhead'); const back = mk('button',null,'‹ กลับ'); back.type = 'button'; back.addEventListener('click', main); h.append(back, mk('span',null,title));
+    if(again){ const r = mk('button',null,'สุ่มใหม่ ↻'); r.type = 'button'; r.addEventListener('click', again); h.appendChild(r); } else h.appendChild(mk('span'));
+    return h;
+  }
+  function ice(){
+    menu.textContent = ''; menu.appendChild(head('ไอซ์เบรก', ice));
+    const pool = ICE.slice(); const pick = [];
+    while(pick.length < 3 && pool.length) pick.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    pick.forEach(t => { const txt = sub(t, state.settings); const b = mk('button','hopt',txt); b.type = 'button'; b.addEventListener('click', () => { close(); fill(txt); }); menu.appendChild(b); });
+    menu.appendChild(Object.assign(mk('div','hhead'), { textContent:'กดแล้วลงช่องพิมพ์ ให้แก้ก่อนส่งได้' }));
+  }
+  function tm(){
+    menu.textContent = ''; menu.appendChild(head('ทางลัดบอกเวลา'));
+    const w = mk('div','hchips'); TIME.forEach(t => { const b = mk('button',null,t.replace(/\*/g,'')); b.type = 'button'; b.addEventListener('click', () => { close(); fill(input.value.trim() ? input.value.replace(/\s+$/,'') + '\n' + t : t); }); w.appendChild(b); });
+    menu.append(w, Object.assign(mk('div','hhead'), { textContent:'เพิ่มบรรทัดบอกเวลาลงช่องพิมพ์' }));
+  }
+  async function startOn(){
+    if(busy) return;
+    if(!(await confirmBox('ให้ ' + state.settings.charName + ' เริ่มคุยเอง? บอทจะชวนคุยเรื่องเล็กๆ ตามฉาก โดยไม่ต้องรอบทของคุณ'))) return;
+    pendEv = null; state.msgs.push({ role:'user', text:'💬 ให้ ' + state.settings.charName + ' เริ่มคุย', skip:true, start:true });
+    const bot = { role:'assistant', alts:[''], idx:0, meta:[] };
+    state.msgs.push(bot); editing.clear(); save(); run(bot);
+  }
+  btn.addEventListener('click', (e) => { e.stopPropagation(); if(!menu.hidden){ close(); return; } main(); menu.hidden = false; btn.setAttribute('aria-expanded','true'); });
+  document.addEventListener('click', (e) => { const path = e.composedPath ? e.composedPath() : []; if(!menu.hidden && !path.includes(menu) && !path.includes(btn)) close(); });
+  document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && !menu.hidden) close(); });
+})();
 </script>
 </body>
 </html>
