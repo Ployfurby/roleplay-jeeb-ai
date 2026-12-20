@@ -1745,10 +1745,15 @@ function makeExt(c){
         if(e && e.name === 'AbortError') throw e;
         throw { code:'ext', message:'ติดต่อเซิร์ฟเวอร์ไม่ได้ อาจไม่มีเน็ต หรือหน้านี้ถูกจำกัดไม่ให้เรียกเว็บภายนอก (ในหน้า Claude มักเรียกไม่ได้ ให้เปิดจากไฟล์ HTML ข้างนอก)' };
       }
-      if((resp.status === 503 || resp.status === 429 || resp.status === 500) && tryN < 2){ await wait(2500 * (tryN + 1)); continue; }
+      if(resp.status === 503 || resp.status === 429 || resp.status === 500){
+        let rb = ''; try{ rb = await resp.clone().text(); }catch(e){}
+        const dayFull = resp.status === 429 && /PerDay|per day|RequestsPerDay/i.test(rb);
+        if(!dayFull && tryN < 1){ let ms = resp.status === 429 ? 10000 : 3000; const rd = /retryDelay[^0-9]{0,8}(\d+)/.exec(rb); if(rd) ms = Math.max(ms, Math.min(30000, (+rd[1] + 1) * 1000)); await wait(ms); continue; }
+        resp.__dayFull = dayFull;
+      }
       break;
     }
-    if(!resp.ok){ let m = 'HTTP ' + resp.status; try{ const raw = await resp.text(); let j = null; try{ j = JSON.parse(raw); }catch(e){} const er = Array.isArray(j) ? (j[0] && j[0].error) : (j && j.error); if(er && er.message) m += ' ' + String(er.message).slice(0, 300); else if(raw) m += ' ' + raw.slice(0, 200); }catch(e){} if(resp.status === 400) m += ' (400: มักเป็น API key ไม่ถูกต้อง หรือชื่อโมเดล/คำขอไม่รองรับ)'; if(resp.status === 401) m += ' (API key ไม่ถูกต้อง)'; throw { code:'ext', message:m }; }
+    if(!resp.ok){ let m = 'HTTP ' + resp.status; try{ const raw = await resp.text(); let j = null; try{ j = JSON.parse(raw); }catch(e){} const er = Array.isArray(j) ? (j[0] && j[0].error) : (j && j.error); if(er && er.message) m += ' ' + String(er.message).slice(0, 300); else if(raw) m += ' ' + raw.slice(0, 200); }catch(e){} if(resp.status === 400) m += ' (400: มักเป็น API key ไม่ถูกต้อง หรือชื่อโมเดล/คำขอไม่รองรับ)'; if(resp.status === 401) m += ' (API key ไม่ถูกต้อง)'; if(resp.status === 429) m += resp.__dayFull ? ' (โควตารายวันของโมเดลนี้หมดแล้ว ใช้ต่อไม่ได้จนกว่าจะรีเซ็ต ลองเปลี่ยนโมเดลหรือ API key ในตั้งค่า)' : ' (ติดขีดจำกัดต่อนาที รอสักครู่แล้วกดส่งใหม่)'; throw { code:'ext', message:m }; }
     const rd = resp.body.getReader(), dec = new TextDecoder(); let buf = '', acc = '', fin = '';
     for(;;){
       const { done, value } = await rd.read(); if(done) break;
@@ -2944,7 +2949,7 @@ async function homeSpeak(mode, text){
     if(cid === homeChar){ if(mode === 'greet') showBubble(''); else showBubble(extractError(e).replace('กดรีเจนอีกครั้ง', 'ลองอีกครั้ง').replace('ลองกดรีเจนอีกครั้ง', 'ลองอีกครั้ง'), 'err'); }
   }finally{ homeBusy = null; $('hSend').disabled = false; }
 }
-function homeOpenTalk(){ const t = talkOf(homeChar); if(t.bubble && Date.now() - t.at < 120000) showBubble(t.bubble); else { showBubble(''); homeSpeak('greet'); } }
+function homeOpenTalk(){ const t = talkOf(homeChar); if(t.bubble) showBubble(t.bubble); else showBubble(''); }
 let shyTimer = 0;
 async function homeShy(){
   const cid = homeChar, st = homeState(cid); if(!st) return; const f = $('hFig');
