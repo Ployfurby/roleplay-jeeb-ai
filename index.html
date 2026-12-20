@@ -1724,7 +1724,7 @@ function buildInput(upto, bare){
   if(last.role === 'user' && rem.trim()) last.content += '\n\n(ooc: ' + S(rem).trim() + ')';
   return out;
 }
-const AI_PROV = { openai:{ name:'OpenAI', base:'https://api.openai.com/v1' }, openrouter:{ name:'OpenRouter', base:'https://openrouter.ai/api/v1' }, grok:{ name:'Grok', base:'https://api.x.ai/v1', model:'grok-4.7' }, gemini:{ name:'Gemini', base:'https://generativelanguage.googleapis.com/v1beta/openai', model:'gemini-3.5-flash' }, custom:{ name:'อื่นๆ (รูปแบบเดียวกับ OpenAI)', base:'' } };
+const AI_PROV = { openai:{ name:'OpenAI', base:'https://api.openai.com/v1' }, openrouter:{ name:'OpenRouter', base:'https://openrouter.ai/api/v1' }, grok:{ name:'Grok', base:'https://api.x.ai/v1', model:'grok-4.7' }, gemini:{ name:'Gemini', base:'https://generativelanguage.googleapis.com/v1beta/openai', model:'gemini-3.1-flash-lite' }, custom:{ name:'อื่นๆ (รูปแบบเดียวกับ OpenAI)', base:'' } };
 function aiDefProv(){ try{ return (window.claude && typeof window.claude.use === 'function') ? 'claude' : 'gemini'; }catch(e){ return 'claude'; } }
 function aiCfg(){ const dp = aiDefProv(); try{ const raw = localStorage.getItem('rp-ai'); const c = JSON.parse(raw || '{}'); const prov = (c.prov === 'claude' || AI_PROV[c.prov]) ? c.prov : dp; let model = String(c.model || ''); if(!model && AI_PROV[prov] && AI_PROV[prov].model) model = AI_PROV[prov].model; return { prov, key:String(c.key || ''), model, base:String(c.base || '') }; }catch(e){ return { prov:dp, key:'', model:(AI_PROV[dp] && AI_PROV[dp].model) || '', base:'' }; } }
 function aiCfgSave(c){ try{ localStorage.setItem('rp-ai', JSON.stringify(c)); }catch(e){} }
@@ -2420,7 +2420,7 @@ function openAiSet(){
     const mkIn = (label, key, ph, type) => { const f = mk('div','field'); const lb = mk('label', null, label); const el = mk('input'); el.type = type || 'text'; el.value = cur[key] || ''; el.placeholder = ph || ''; el.autocomplete = 'off'; el.spellcheck = false; el.id = 'ai-' + key; lb.htmlFor = el.id; el.addEventListener('input', () => { cur[key] = el.value; }); f.append(lb, el); ext.appendChild(f); };
     if(cur.prov === 'custom') mkIn('ที่อยู่เซิร์ฟเวอร์ (Base URL)', 'base', 'https://.../v1');
     mkIn('API key', 'key', 'วาง API key ที่ได้จากผู้ให้บริการ', 'password');
-    mkIn('ชื่อโมเดล', 'model', 'พิมพ์ชื่อโมเดลตามที่ผู้ให้บริการระบุ');
+    mkIn('ชื่อโมเดล', 'model', 'พิมพ์ชื่อโมเดลตามที่ผู้ให้บริการระบุ'); if(cur.prov === 'gemini') ext.appendChild(mk('small', null, 'แนะนำ: gemini-3.1-flash-lite (ฟรีวันละ 500 คำขอ และถูกที่สุดถ้าเปิดบิลลิง) ส่วน gemini-3.5-flash คุณภาพดีกว่าแต่แพงกว่าและโควตาฟรีน้อยกว่ามาก'));
     const tb = mk('button','gbtn','ทดสอบการเชื่อมต่อ'); tb.type = 'button';
     tb.addEventListener('click', async () => {
       res.textContent = 'กำลังทดสอบ... (ถ้านานเกิน 30 วินาที จะหยุดให้เอง)'; tb.disabled = true; const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 30000);
