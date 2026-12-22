@@ -433,6 +433,14 @@ body.ro .dzfab{display:none}
 <div class="veil" id="veilCopy" role="dialog" aria-modal="true" style="align-items:center;padding:16px">
   <div class="dialog" style="max-width:640px;width:100%"><div>คัดลอกอัตโนมัติไม่ได้ในหน้านี้ เลือกข้อความด้านล่างแล้วคัดลอกเอง</div><textarea class="copybox" id="copyBox" readonly></textarea><div class="srow"><button class="pbtn" id="copyClose" type="button">ปิด</button></div></div>
 </div>
+<div class="veil" id="veilUpd" role="dialog" aria-modal="true" style="align-items:center;padding:16px">
+  <div class="dialog" style="max-width:520px;width:100%">
+    <b>อัปเดตตัวละครในแชทนี้</b>
+    <div id="updMsg" style="font-size:14px;line-height:1.6"></div>
+    <div id="updNotes" style="max-height:34vh;overflow:auto;display:flex;flex-direction:column;gap:6px"></div>
+    <div class="srow"><button class="pbtn" id="updOk" type="button">อัปเดต</button><button class="gbtn" id="updNo" type="button">ยกเลิก</button></div>
+  </div>
+</div>
 
 <style>
 .bs{position:fixed;inset:0;background:var(--bg);z-index:15;display:none;flex-direction:column}
@@ -1676,6 +1684,27 @@ async function delMsg(i){
 }
 function traitsText(){ const t = state.settings.traits; return TRAITS.map(([k,l]) => l + ': ' + t[k]).join(' | '); }
 function emoNames(){ return state.assets.emotions.map(e => e.name).join(' / '); }
+const UPD_KEYS = [['prompt','คำอธิบายตัวละคร'],['persona','เพอร์โซน่าผู้เล่น'],['history','ประวัติ'],['rules','กฎการตอบ'],['situation','สถานการณ์'],['playerScene','ฉากของผู้เล่น'],['charName','ชื่อตัวละคร'],['userName','ชื่อผู้เล่น']];
+const UPD_SPAN = 20;
+function updSnap(st){ const s = st.settings, o = {}; UPD_KEYS.forEach(([k]) => { o[k] = String(s[k] || ''); }); o.support = JSON.stringify((st.support || []).map(x => [x.name, x.desc])); return o; }
+function updDiff(st){ const u = st.upd; if(!u || !u.snap) return null; const cur = updSnap(st), ch = UPD_KEYS.filter(([k]) => cur[k] !== u.snap[k]).map(x => x[1]); if(cur.support !== u.snap.support) ch.push('ตัวละครสนับสนุน'); return ch; }
+function updNotice(upto){
+  const u = state.upd; if(!u || typeof u.at !== 'number' || upto < u.at || upto - u.at > UPD_SPAN) return '';
+  return ' อัปเดตตัวละคร (บังคับ): ผู้เล่นเพิ่งแก้ข้อมูลตัวละครในแชทนี้' + ((u.fields && u.fields.length) ? ' ช่องที่เปลี่ยน: ' + u.fields.join(', ') : '') + ' ข้อความก่อนหน้าบางส่วนอาจยังทำตามค่าเก่า ให้ยึดข้อมูลตัวละครปัจจุบันเสมอแม้ขัดกับที่เคยเล่นในแชท เหตุการณ์ที่เกิดขึ้นแล้วยังนับเป็นเรื่องจริงและไม่ต้องเล่าซ้ำ ห้ามพูดถึงการอัปเดตนี้ในเรื่อง';
+}
+function openUpd(){
+  const fields = updDiff(state);
+  $('updMsg').textContent = fields === null ? 'แอปจะบอกเอไอใน 10 ข้อความถัดไปว่าตัวละครถูกแก้ไขแล้ว ให้ยึดค่าปัจจุบัน ข้อความ โน๊ต และค่าต่างๆ ไม่ถูกลบ' : fields.length ? 'ช่องที่เปลี่ยนจากครั้งก่อน: ' + fields.join(', ') + ' แอปจะบอกเอไอใน 10 ข้อความถัดไปให้ยึดค่าปัจจุบัน ข้อความและโน๊ตไม่ถูกลบ' : 'ไม่พบช่องที่เปลี่ยนจากครั้งก่อน จะส่งประกาศทั่วไปให้ยึดค่าปัจจุบันใน 10 ข้อความถัดไป';
+  const box = $('updNotes'); box.textContent = ''; const on = state.notes.filter(n => n.on);
+  if(on.length){ box.appendChild(mk('div', 'note', 'ถ้ามีโน๊ตที่ยังเขียนเรื่องเก่าที่คุณแก้ไปแล้ว ติ๊กเพื่อปิดโน๊ตนั้น (เปิดกลับได้ในแท็บสรุปเรื่อง)')); }
+  const picks = [];
+  on.forEach(n => { const row = mk('label', 'trow'); row.style.cssText = 'display:flex;gap:8px;align-items:flex-start;font-size:13px'; const cb = document.createElement('input'); cb.type = 'checkbox'; row.append(cb, mk('span', null, ((n.meta ? n.meta + ' ' : '') + n.text).slice(0, 140))); box.appendChild(row); picks.push([cb, n]); });
+  $('veilUpd').classList.add('on');
+  const done = (ok) => { $('veilUpd').classList.remove('on'); $('updOk').onclick = $('updNo').onclick = null; if(!ok) return;
+    picks.forEach(([cb, n]) => { if(cb.checked) n.on = false; });
+    state.upd = { at: state.msgs.length, fields: fields || [], snap: updSnap(state) }; save(); updateRel(); flash('อัปเดตตัวละครแล้ว'); if($('bs').classList.contains('on')) drawTab(); };
+  $('updOk').onclick = () => done(true); $('updNo').onclick = () => done(false);
+}
 function buildInput(upto, bare){
   const s = state.settings, S = (t) => sub(t, s);
   let setup = 'คุณกำลังเล่นบทโรลเพลเป็น ' + s.charName + ' ตอบเป็นตัวละครเท่านั้น ไม่ออกนอกบท ไม่เขียนการกระทำหรือความรู้สึกของ ' + s.userName + ' ทำตามพรอมนิสัยและกฎทั้งหมดด้านล่างอย่างเคร่งครัด\n\n=== พรอมนิสัยตัวละคร ===\n' + S(s.prompt);
@@ -1714,6 +1743,7 @@ function buildInput(upto, bare){
   rem += ' การปิดข้อความ: จบตรงจังหวะธรรมชาติที่เปิดรับการตอบ ด้วยท่าทาง บทพูดสั้นๆ หรือประโยคค้าง ไม่จำเป็นต้องจบด้วยคำถาม ห้ามถามคำถามเดิมซ้ำ';
   rem += ' ยึดการ์ด (บังคับ): ทุกตัวละครใช้คำเรียก สรรพนาม น้ำเสียง และนิสัยตามข้อมูลของตัวเอง ห้ามเปลี่ยนเป็นภาษาสุภาพทั่วไปเอง ถ้าข้อความก่อนหน้าขัดกับการ์ด ให้ยึดการ์ด เว้นแต่ {{user}} กำหนดใหม่ในแชท';
   rem += ({1:' จังหวะเวลา (บังคับ): เวลาในหัวข้อความ = เวลาเดิม + เวลาที่กิจกรรมในข้อความนี้ใช้จริง คุยสั้น 1-3 นาที งานเบา 5-15 นาที งานบ้านหรืองานหนัก 20-40 นาที กินข้าว 30 นาที เดินทางตามระยะทาง ห้ามข้ามเวลา ถ้า {{user}} เขียนข้ามเวลาเอง ให้ตามนั้น ห้ามย้ายฉากข้ามข้อความ',3:' จังหวะเวลา (บังคับ): เวลาในหัวข้อความ = เวลาเดิม + เวลาที่ผ่านไปจริงในข้อความนี้ ข้ามช่วงที่ไม่มีเหตุการณ์ (เดินทาง งานประจำ นอน) ได้ครั้งละไม่เกินครึ่งวัน ฉากสำคัญและบทสนทนาเล่าทีละช่วง ไม่ข้าม ถ้า {{user}} เขียนข้ามเวลาเอง ให้ตามนั้น'}[state.settings.timeLv] || ' จังหวะเวลา (บังคับ): เวลาในหัวข้อความ = เวลาเดิม + เวลาที่กิจกรรมในข้อความนี้ใช้จริง คุยสั้น 1-5 นาที งานเบา 10-20 นาที งานบ้านหรืองานหนัก กินข้าว 30-60 นาที เดินทางตามระยะทาง ถ้า {{user}} เขียนข้ามเวลาเอง ให้ตามนั้น ห้ามข้ามเกินนี้ ห้ามย้ายฉากข้ามข้อความ');
+  rem += updNotice(upto);
   rem += msTail(upto);
   rem += ' เรื่องค้าง (บังคับ): ถ้าโน๊ตมีเบาะแสหรือเรื่องที่ยังไม่จบ ให้ตัวละครที่รับเรื่องนั้นตามต่อเป็นระยะตามจังหวะเรื่อง ไม่ปล่อยทิ้ง ไม่ไขเฉลยเร็วเกินไป';
   rem += ' ตัวประกอบ (บังคับ): คนไม่มีชื่อ เช่น ชาวบ้าน ทหาร มีในฉากได้ เมื่อ {{user}} พูดหรือถามพวกเขา ให้ตอบด้วยบทพูดจริงในข้อความนี้ ครั้งละ 1-2 คน สั้นๆ ห้ามเล่าสรุปแทน ห้ามให้ {{char}} พูดแทน';
@@ -2210,7 +2240,7 @@ async function createChat(kind){
 async function dupChat(id, fresh){
   if(guard()) return; save();
   const st = loadChat(id); if(!st) return;
-  if(fresh){ st.msgs = [ { role:'assistant', alts:[ sub(st.settings.opening, st.settings) ], idx:0, meta:[] } ]; st.summary = { text:'', upto:0 }; st.notes = []; st.coveredId = ''; st.draft = null; st.snooze = 0; st.snoozeSc = 0; st.createdAt = Date.now(); st.days = []; }
+  if(fresh){ st.msgs = [ { role:'assistant', alts:[ sub(st.settings.opening, st.settings) ], idx:0, meta:[] } ]; st.summary = { text:'', upto:0 }; st.notes = []; st.coveredId = ''; st.draft = null; st.upd = null; st.snooze = 0; st.snoozeSc = 0; st.createdAt = Date.now(); st.days = []; }
   const a = st.assets, remap = {};
   const cp = async (oid) => { if(!oid) return null; if(remap[oid]) return remap[oid]; const bl = await getBlob(oid); if(!bl) return null; const nid = uid(); await putImg(nid, bl); remap[oid] = nid; return nid; };
   const np = []; for(const p of a.profiles){ const n = await cp(p.id); if(n) np.push({ id:n }); }
@@ -2298,7 +2328,7 @@ $('clNewTham').addEventListener('click', () => createChat('tham'));
 $('clNewBlank').addEventListener('click', () => createChat('blank'));
 function newChat(){
   const s = state.settings;
-  state.msgs = [ { role:'assistant', alts:[ sub(s.opening, s) ], idx:0, meta:[] } ]; state.summary = { text:'', upto:0 }; state.notes = []; state.coveredId = ''; state.draft = null; state.snooze = 0; state.snoozeSc = 0;
+  state.msgs = [ { role:'assistant', alts:[ sub(s.opening, s) ], idx:0, meta:[] } ]; state.summary = { text:'', upto:0 }; state.notes = []; state.coveredId = ''; state.draft = null; state.upd = null; state.snooze = 0; state.snoozeSc = 0;
   editing.clear(); lastError = ''; save(); render();
 }
 
@@ -2658,6 +2688,8 @@ function tabBasic(c){
   const r = mk('div','srow'); const b = mk('button','dbtn','คืนค่าเริ่มต้นของข้อมูลตัวละครทั้งหมด'); b.type = 'button';
   b.addEventListener('click', async () => { if(await confirmBox('คืนข้อมูลตัวละครและฉากเปิดเป็นค่าเริ่มต้น? ที่แก้ไว้จะหาย (แชทและรูปไม่หาย)')){ const keep = { relOn:s.relOn, emoOn:s.emoOn, readMode:s.readMode, unwanted:s.unwanted }; state.settings = { ...defSettings(), ...keep }; save(); drawTab(); render(true); } });
   r.appendChild(b); c.appendChild(r);
+  const ur = mk('div','srow'); const ub = mk('button','pbtn','อัปเดตตัวละครในแชทนี้'); ub.type = 'button'; ub.addEventListener('click', openUpd); ur.appendChild(ub); c.appendChild(ur);
+  c.appendChild(mk('p','note','แก้ข้อมูลตัวละครแล้วเอไอยังทำแบบเดิม? กดปุ่มนี้ให้เอไอยึดค่าปัจจุบันใน 10 ข้อความถัดไป โดยไม่ลบข้อความหรือโน๊ต'));
 }
 function insertAt(el, t){ const a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? a; el.value = el.value.slice(0,a) + t + el.value.slice(b); el.focus(); const p = a + t.length; el.setSelectionRange(p,p); el.dispatchEvent(new Event('input', { bubbles:true })); }
 function tabScene(c){
