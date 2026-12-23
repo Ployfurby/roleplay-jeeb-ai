@@ -1412,7 +1412,7 @@ function parseMeta(raw){
   t = t.replace(/\[\s*ตัดสินใจ[^\]\n]{0,40}\]/g, () => { dec = true; return ''; });
   t = t.replace(/\[\s*ภารกิจจบ\s*[:：]\s*(สำเร็จ|ไม่สำเร็จ|ล้มเหลว)\s*\]/g, (m, r) => { ms = { kind:'end', res: r === 'สำเร็จ' ? 'ok' : 'fail' }; return ''; });
   t = t.replace(/\[\s*ภารกิจ\s*[:：]\s*([^\]\n]*)\]/g, (m, body) => { const o = { kind:'new', name:'', sum:'', days:0, rew:{ r:0, c:0, t:'' } }; String(body).split(/[|;；]/).forEach(part => { const k = part.match(/^\s*(ชื่อ|ทำ|วัน|รางวัล)[^=:：]*[=:：]\s*([\s\S]*)$/); if(!k) return; const v = k[2].trim(); if(k[1] === 'ชื่อ') o.name = v; else if(k[1] === 'ทำ') o.sum = v; else if(k[1] === 'วัน') o.days = parseInt((v.match(/\d+/) || ['0'])[0], 10) || 0; else { const cc = v.match(/สนิท\s*([+\-−]?\s*\d+)/), rr = v.match(/โรแมนติก\s*([+\-−]?\s*\d+)/); const num = (x) => parseInt(String(x).replace(/[\s−]/g, y => y === '−' ? '-' : ''), 10) || 0; if(cc) o.rew.c = num(cc[1]); if(rr) o.rew.r = num(rr[1]); o.rew.t = v.replace(/(สนิท|โรแมนติก)\s*[+\-−]?\s*\d+/g, '').replace(/[,，]/g, ' ').replace(/\s+/g, ' ').trim(); } }); if(o.name) ms = o; return ''; });
-  t = t.replace(/[\[\(（【]\s*(?:ค่า|ความสัมพันธ์|คะแนน)?\s*[:：]?\s*โรแมนติก\s*[:：=]?\s*([+\-−]?\s*\d+)\s*[,，|;/]?\s*(?:และ\s*)?สนิท\s*[:：=]?\s*([+\-−]?\s*\d+)\s*[\]\)）】]/g, (m, a, b) => { dr = parseInt(a.replace(/[\s−]/g, x => x==='−' ? '-' : ''), 10) || 0; dc = parseInt(b.replace(/[\s−]/g, x => x==='−' ? '-' : ''), 10) || 0; return ''; });
+  t = t.replace(/[\[\(（【]\s*(?:ค่า|ความสัมพันธ์|คะแนน)?\s*[:：]?\s*โร(?:แมน|มาน|มัน)ติ[กค]\s*[:：=]?\s*([+\-−]?\s*\d+)\s*[,，|;/]?\s*(?:และ\s*)?สนิท\s*[:：=]?\s*([+\-−]?\s*\d+)\s*[\]\)）】]/g, (m, a, b) => { dr = parseInt(a.replace(/[\s−]/g, x => x==='−' ? '-' : ''), 10) || 0; dc = parseInt(b.replace(/[\s−]/g, x => x==='−' ? '-' : ''), 10) || 0; return ''; });
   { const emos0 = []; let out = '', last = 0, m; const re = /\[\s*(อารมณ์\s*[:：]\s*)?([^\]\n]+?)\s*\]/g;
     while((m = re.exec(t))){ out += t.slice(last, m.index); last = re.lastIndex; const n = m[2].trim(); if(!m[1] && !state.assets.emotions.some(e => e.name.replace(/\s+/g,'') === n.replace(/\s+/g,''))){ out += m[0]; continue; } if(!emo) emo = n; const pos = out.replace(/\s+$/, '').length; const pv = emos0[emos0.length-1]; if(!(pv && pv.n === n) && emos0.length < 4) emos0.push({ n, pos }); }
     out += t.slice(last); t = out; var emosOut = emos0; }
@@ -1431,13 +1431,18 @@ function renderRich(box, text, stk){
   box.textContent = '';
   let t = text.replace(/^\s+/, ''), base = text.length - t.length;
   const lines = t.split('\n');
-  if(lines.length && lines[0].includes('|') && lines[0].length <= 160 && !lines[0].startsWith('*')){
-    const sc = document.createElement('div'); sc.className = 'scene'; sc.textContent = lines[0].trim(); box.appendChild(sc);
-    const rest = lines.slice(1).join('\n'); t = rest.replace(/^\s+/, ''); base += lines[0].length + 1 + (rest.length - t.length);
+  const hdrOf = (ln) => { const c = String(ln || '').replace(/^[\s*_#>`]+|[\s*_`]+$/g, ''); const pipes = (c.match(/\|/g) || []).length; if(!pipes || c.length > 200 || /[“"”]/.test(c)) return null; if(/^\s*[*_]/.test(ln) && pipes < 2) return null; return c; };
+  let h0 = lines.length ? hdrOf(lines[0]) : null;
+  if(h0){
+    let used = 1, txt = h0;
+    if(lines[1] !== undefined){ const h1 = hdrOf(lines[1]); if(h1 && (/📅|🕰|⏰|\d{1,2}[:.]\d{2}/.test(h1)) && !/📅|🕰|⏰|\d{1,2}[:.]\d{2}/.test(h0)){ txt = h0 + ' | ' + h1; used = 2; } }
+    const sc = document.createElement('div'); sc.className = 'scene'; sc.textContent = txt; box.appendChild(sc);
+    const rest = lines.slice(used).join('\n'); t = rest.replace(/^\s+/, ''); base += lines.slice(0, used).join('\n').length + 1 + (rest.length - t.length);
   }
   let thought = '';
-  const tm = stk === null ? null : (t.match(/\*\s*💭([\s\S]*?)\*\s*$/) || t.match(/(?:^|\n)[ \t]*💭([^\n]*?)\*?[ \t]*$/));
-  if(tm){ thought = tm[1].trim(); t = t.slice(0, tm.index).replace(/\s+$/, ''); }
+  const tt = t.replace(/(?:\s*[\[【][^\]】\n]{0,80}[\]】])+\s*$/, '');
+  const tm = stk === null ? null : (tt.match(/\*\s*💭([\s\S]*?)\*\s*$/) || tt.match(/(?:^|\n)[ \t]*💭([^\n]*?)\*?[ \t]*$/) || tt.match(/[（(]\s*💭([^)）]*)[)）]\s*$/));
+  if(tm){ thought = tm[1].trim(); t = tt.slice(0, tm.index).replace(/\s+$/, ''); }
   const mkBody = (txt) => {
     const body = document.createElement('div'); body.className = 'body';
     const re = /\*([^*]+)\*/g; let last = 0, m;
