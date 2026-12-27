@@ -967,7 +967,7 @@ function defSettings(){
   return { ...DEF, msIntro:true, msAuto:true, evOn:false, evLazy:true, gmMode:false, descExt:false, romStart:'เฉยๆ', cloStart:'คนรู้จัก', pastRel:'', traits:{social:'Introvert',empathy:'ไม่แคร์เย็นชา',open:'กลางๆ',loyal:'รักเดียวใจเดียว'}, relOn:true, emoOn:true, readMode:false, unwanted:'', langGuard:false, bg:{ kind:'gingham', dim:35, blur:0 } };
 }
 function defAssets(){ return { profiles:[], mainId:null, emotions: EMO_DEF.map(([e,n]) => ({ id:uid(), emoji:e, name:n, imgId:null })), greetingImg:null, bgImg:null }; }
-function freshState(){ const s = defSettings(); return { v:2, createdAt:Date.now(), days:[], support:[], summary:{ text:'', upto:0 }, notes:[], noteCfg:{ cap:13000, scenes:1, raw:30 }, coveredId:'', draft:null, snooze:0, snoozeSc:0, settings:s, assets:defAssets(), msgs:[ { role:'assistant', alts:[ sub(s.opening, s) ], idx:0 } ] }; }
+function freshState(){ const s = defSettings(); return { v:2, createdAt:Date.now(), days:[], support:[], summary:{ text:'', upto:0 }, notes:[], noteCfg:{ cap:13000, scenes:1, raw:30, every:20 }, coveredId:'', draft:null, snooze:0, snoozeSc:0, settings:s, assets:defAssets(), msgs:[ { role:'assistant', alts:[ sub(s.opening, s) ], idx:0 } ] }; }
 function cleanMsgs(arr){
   const out = (arr || []).filter(m => m && (m.role==='user' ? typeof m.text==='string' : Array.isArray(m.alts) && m.alts.length));
   out.forEach(m => { if(m.role==='assistant'){ m.alts = m.alts.map(String); if(!(m.idx>=0 && m.idx<m.alts.length)) m.idx = m.alts.length-1; if(!Array.isArray(m.meta)) m.meta = []; } });
@@ -983,7 +983,7 @@ function normalize(o){
     o.msgs = cleanMsgs(o.msgs);
     if(!o.createdAt) o.createdAt = Date.now(); if(!Array.isArray(o.days)) o.days = []; if(!Array.isArray(o.diary)) o.diary = []; if(!Array.isArray(o.support)) o.support = [];
     o.summary = (o.summary && typeof o.summary.text==='string') ? { text:o.summary.text, upto:Math.max(0, o.summary.upto|0) } : { text:'', upto:0 };
-    if(!Array.isArray(o.notes)) o.notes = []; o.noteCfg = { cap:13000, scenes:1, raw:30, ...(o.noteCfg || {}) }; o.noteCfg.scenes = 1; if(o.noteCfg.cap === 1500) o.noteCfg.cap = 13000; o.coveredId = o.coveredId || ''; o.draft = o.draft || null; o.snooze = o.snooze | 0; o.snoozeSc = o.snoozeSc | 0; o.status = stNorm(o.status); o.mission = msNorm(o.mission); delete o.supN; o.bonus = { r: (o.bonus && +o.bonus.r) || 0, c: (o.bonus && +o.bonus.c) || 0 }; o.msEnd = (o.msEnd && typeof o.msEnd.t === "string") ? { t: o.msEnd.t.slice(0, 300), at: o.msEnd.at | 0 } : null;
+    if(!Array.isArray(o.notes)) o.notes = []; o.noteCfg = { cap:13000, scenes:1, raw:30, every:20, ...(o.noteCfg || {}) }; o.noteCfg.scenes = 1; if(![10,14,20,24,30].includes(o.noteCfg.every)) o.noteCfg.every = 20; if(o.noteCfg.cap === 1500) o.noteCfg.cap = 13000; o.coveredId = o.coveredId || ''; o.draft = o.draft || null; o.snooze = o.snooze | 0; o.snoozeSc = o.snoozeSc | 0; o.status = stNorm(o.status); o.mission = msNorm(o.mission); delete o.supN; o.bonus = { r: (o.bonus && +o.bonus.r) || 0, c: (o.bonus && +o.bonus.c) || 0 }; o.msEnd = (o.msEnd && typeof o.msEnd.t === "string") ? { t: o.msEnd.t.slice(0, 300), at: o.msEnd.at | 0 } : null;
     if(!o.notes.length && o.summary.text.trim()){
       const k = Math.min(o.summary.upto | 0, o.msgs.length); let cid = ''; if(k > 0){ o.msgs[k-1].id = o.msgs[k-1].id || uid(); cid = o.msgs[k-1].id; }
       o.notes.push({ id:uid(), kind:'legacy', text:o.summary.text.trim().slice(0, 900), meta:'', on:true, pin:false, at:Date.now(), ids:null, fp:null }); o.coveredId = cid; o.summary = { text:'', upto:0 };
@@ -1882,16 +1882,15 @@ function sceneKey(m){
   if(m.role !== 'assistant') return null; const l = textOf(m).replace(/^\s+/, '').split('\n')[0];
   return (l.includes('|') && l.length <= 160 && !l.startsWith('*')) ? l.split('|')[0].trim() : null;
 }
+const SUM_LIVE = 4;
+function sumEvery(){ const v = state.noteCfg && state.noteCfg.every; return [10,14,20,24,30].includes(v) ? v : 20; }
+function sumLimit(n){ return n <= 10 ? 600 : n <= 14 ? 700 : n <= 20 ? 850 : n <= 24 ? 950 : 1100; }
 function calcScenes(){
-  ensureIds(); const cov = covIdx(), ms = state.msgs, scenes = []; let start = cov, place = null, day = null;
-  for(let i = cov; i < ms.length; i++){
-    const m = ms[i];
-    if(m.role === 'assistant'){
-      const d = dayOf(textOf(m));
-      if(d !== null){ if(day === null) day = d; else if(d > day && i > start){ scenes.push({ s:start, e:i, place }); start = i; place = null; day = d; } }
-      const k = sceneKey(m); if(k !== null && place === null) place = k;
-    }
-    if(m.sceneEnd){ scenes.push({ s:start, e:i + 1, place }); start = i + 1; place = null; day = null; }
+  ensureIds(); const cov = covIdx(), ms = state.msgs, scenes = [], N = sumEvery(); let start = cov;
+  for(let i = cov; i < ms.length; i++){ if(ms[i].sceneEnd){ scenes.push({ s:start, e:i + 1, place:null }); start = i + 1; } }
+  while(ms.length - start >= N + SUM_LIVE){
+    let e = start + N; while(e < ms.length && ms[e - 1].role !== 'assistant') e++;
+    if(ms.length - e < 2) break; scenes.push({ s:start, e, place:null }); start = e;
   }
   return { scenes, openStart:start };
 }
@@ -1936,10 +1935,12 @@ async function genScene(a, b, signal){
   let cut = false; while(tot > 30000 && parts.length > 2){ const k = Math.floor(parts.length / 2); tot -= parts[k].length; parts.splice(k, 1); cut = true; }
   if(cut) parts.splice(Math.floor(parts.length / 2), 0, '(ข้ามบางข้อความช่วงกลาง)\n\n');
   const chunk = parts.join('');
-  const ask = 'สรุปสิ่งที่ต้องจำเพื่อเล่นต่อ ระหว่าง {{char}} กับ {{user}} บุรุษที่สาม ใช้ {{char}} {{user}} ตามตัวอักษรแทนชื่อ 1 เรื่อง 1 โน๊ต ไม่เกิน 150 ตัวอักษร คั่นด้วยบรรทัดว่าง ใส่ใคร ทำอะไร ที่ไหน เมื่อไร ยังไง เงื่อนไข\n\nเก็บ: นัดและสิ่งที่ต้องทำ (ค้าง/เสร็จ) ของสำคัญที่ให้ รับ หรือฝาก ข้อตกลง ความลับ (ใครรู้อะไร) โมเมนต์สำคัญที่อาจถูกอ้างถึง\n\nห้ามตีความหรือแต่งเพิ่ม ไม่เล่าเหตุการณ์ทั่วไป ถ้าไม่มีให้ตอบ “ไม่มีอะไรต้องจำ” ตอบเฉพาะโน๊ต\n\nผู้เล่นคือ ' + s.userName + ' ตัวละครหลักคือ ' + s.charName + '\n\n=== ข้อความช่วงนี้ ===\n' + chunk;
+  const lim = sumLimit(b - a);
+  const ask = 'สรุปเรื่องโรลเพลต่อไปนี้เป็นภาษาไทย ไม่เกิน ' + lim + ' ตัวอักษร เป็นย่อหน้าเดียว เล่าเหตุการณ์ตามลำดับพร้อมรายละเอียดเฉพาะที่เกิดขึ้นจริง คั่นแต่ละเหตุการณ์ด้วย ; ใช้ {{char}} แทนชื่อ ' + s.charName + ' และ {{user}} แทนชื่อ ' + s.userName + ' ทุกครั้ง ห้ามเขียนชื่อสองคนนี้ ตัวละครอื่นใช้ชื่อตามปกติ ห้ามแต่งเพิ่ม ห้ามใส่ความเห็น ฉากใกล้ชิดให้เขียนกว้างๆ ละมุน ตอบเฉพาะตัวสรุป\n\n=== ข้อความช่วงนี้ ===\n' + chunk;
   const res = await sample(ask, { signal, cache:false }); const t = ((res && res.text) || '').trim().replace(/```[a-z]*\n?|```/g, '').trim(); if(!t) throw { message:'ไม่ได้ข้อความกลับมา' };
-  return t.slice(0, 1200);
+  return toPh(t, s).slice(0, 1200);
 }
+function toPh(t, s){ let r = String(t); [[s.charName, '{{char}}'], [s.userName, '{{user}}']].filter(x => x[0] && String(x[0]).trim().length > 1).sort((x, y) => String(y[0]).length - String(x[0]).length).forEach(x => { r = r.split(String(x[0]).trim()).join(x[1]); }); return r; }
 function fmtDay(d, y){ const t = new Date(d * 86400000); return t.getUTCDate() + ' ' + TH_M[t.getUTCMonth()] + (y ? ' ' + t.getUTCFullYear() : ''); }
 function noteDays(n){
   if(!n || !n.ids) return ''; const a = state.msgs.findIndex(m => m.id === n.ids[0]), b = state.msgs.findIndex(m => m.id === n.ids[1]); if(a < 0 || b < a) return n.dl || '';
@@ -1994,11 +1995,11 @@ function noteSig(a, b){ ensureIds(); return [state.msgs[a].id, state.msgs[b - 1]
 function startSceneDraft(manual){
   if(noteBusy || busy) return; const cfg = state.noteCfg, sc = calcScenes(); let a = covIdx(), b;
   if(manual){
-    if(sc.scenes.length) b = sc.scenes[sc.scenes.length - 1].e; else if(state.msgs.length - 4 > a) b = state.msgs.length - 4; else { noteToast('ยังไม่มีวันที่จบให้สรุป กด “จบวันตอนนี้” ก่อน หรือเล่นต่ออีกสักหน่อย'); return; }
+    if(sc.scenes.length) b = sc.scenes[sc.scenes.length - 1].e; else if(state.msgs.length - 4 > a) b = state.msgs.length - 4; else { noteToast('ยังมีข้อความไม่มากพอให้สรุป เล่นต่ออีกสักหน่อย'); return; }
   } else b = sc.scenes[0].e;
   if(b <= a) return; const sig = noteSig(a, b), facts = sceneFacts(a, b);
   const d = state.draft; const reuse = d && d.ids && d.ids[0] === sig[0] && d.ids[1] === sig[1] && d.text;
-  const open = (text) => openNote({ mode:'scene', title:'สรุป ' + (manual ? 'ช่วงที่ผ่านมา' : 'วันที่ผ่านมา'), sub:'ตรวจสอบว่าสรุปถูกต้อง แก้ไขได้ก่อนกดยืนยัน บอทจะใช้เฉพาะโน๊ตที่ยืนยันแล้ว', facts, text, max:1200, confirmLabel:'ยืนยันว่าถูกต้อง', scan:() => scanDeals(a, b), gen:() => genScene(a, b, noteCtrl && noteCtrl.signal),
+  const open = (text) => openNote({ mode:'scene', title:'สรุปช่วงที่ผ่านมา', sub:'ตรวจสอบว่าสรุปถูกต้อง แก้ไขได้ก่อนกดยืนยัน บอทจะใช้เฉพาะโน๊ตที่ยืนยันแล้ว', facts, text, max:1200, confirmLabel:'ยืนยันว่าถูกต้อง', scan:() => scanDeals(a, b), gen:() => genScene(a, b, noteCtrl && noteCtrl.signal),
     onConfirm:(t) => {
       const fp = rangeFp(a, b); state.notes.push({ id:uid(), kind:'scene', text:t, meta:facts, on:true, pin:false, at:Date.now(), ids:sig, fp });
       state.coveredId = sig[1]; state.draft = null; state.snooze = 0; state.snoozeSc = 0; save(); updateRel(); if($('bs').classList.contains('on')) drawTab();
@@ -2016,9 +2017,9 @@ async function genMaster(srcs, signal){
   const sample = await getSample(); if(!sample) throw { code:'unavailable', message:'หน้านี้ยังเรียก Claude ไม่ได้' };
   const s = state.settings;
   const lines = srcs.map((n, k) => (k + 1) + '. ' + (n.pin ? '[ปักหมุด ต้องคงข้อความหลักนี้ไว้คำต่อคำ] ' : '') + (n.meta ? n.meta + ' ' : '') + n.text).join('\n');
-  const ask = 'รวมบันทึกเรื่องโรลเพลต่อไปนี้ (เรียงตามเวลา) เป็นเรื่องย่อเดียวภาษาไทย ไม่เกิน 700 ตัวอักษร เป็นย่อหน้าหรือหลายประโยคต่อเนื่อง รวมเหตุการณ์ที่ซ้ำหรือซ้อนกันเข้าด้วยกัน เก็บชื่อ สถานที่ วัน-เวลา คำสัญญา ความลับ (ใครรู้อะไร) ของสำคัญ และอาการบาดเจ็บ ไว้ตามต้นฉบับ ห้ามตีความหรือแต่งเพิ่ม ห้ามตัดสิ่งที่ปักหมุดไว้ คงบรรทัด “เรื่องค้าง” ที่ยังไม่จบไว้ครบพร้อมสถานะล่าสุด คงนัดที่ค้างและของสำคัญ ถ้าเนื้อที่ไม่พอให้ตัดเหตุการณ์ทั่วไปก่อน ฉากใกล้ชิดให้เขียนกว้างๆ ละมุน ตอบเฉพาะข้อความสรุป\n\nผู้เล่นคือ ' + s.userName + ' ตัวละครหลักคือ ' + s.charName + '\n\n=== บันทึกที่ต้องรวม ===\n' + lines;
+  const ask = 'รวมบันทึกเรื่องโรลเพลต่อไปนี้ (เรียงตามเวลา) เป็นเรื่องย่อเดียวภาษาไทย ไม่เกิน 1200 ตัวอักษร รวมเหตุการณ์ที่ซ้ำกันเข้าด้วยกัน ใช้ {{char}} แทนชื่อ ' + s.charName + ' และ {{user}} แทนชื่อ ' + s.userName + ' ทุกครั้ง ห้ามเขียนชื่อสองคนนี้ ตัวละครอื่นใช้ชื่อตามปกติ ห้ามตีความหรือแต่งเพิ่ม ห้ามตัดสิ่งที่ปักหมุดไว้ ฉากใกล้ชิดให้เขียนกว้างๆ ละมุน ตอบเฉพาะข้อความสรุป\n\n=== บันทึกที่ต้องรวม ===\n' + lines;
   const res = await sample(ask, { signal, cache:false }); const t = ((res && res.text) || '').trim().replace(/```[a-z]*\n?|```/g, '').trim(); if(!t) throw { message:'ไม่ได้ข้อความกลับมา' };
-  return t.slice(0, 1200);
+  return toPh(t, s).slice(0, 1200);
 }
 function startMaster(){
   if(noteBusy || busy) return;
@@ -2076,7 +2077,7 @@ function checkNotes(){
 function updateNoteChip(){
   const chip = $('noteChip'); if(!chip) return; const cfg = state.noteCfg, n = calcScenes().scenes.length;
   const over = notesLen() > cfg.cap; const show = n >= 1 || over;
-  chip.hidden = !show; chip.textContent = over ? 'โน๊ตเกินเพดาน กดเพื่อสรุปรวม' : 'ครบวันแล้ว กดเพื่อสรุป';
+  chip.hidden = !show; chip.textContent = over ? 'โน๊ตเกินเพดาน กดเพื่อสรุปรวม' : 'ครบ ' + sumEvery() + ' ข้อความแล้ว กดเพื่อสรุป';
   chip.dataset.k = over ? 'over' : 'scene';
 }
 $('noteChip').addEventListener('click', () => { if($('noteChip').dataset.k === 'over') startMaster(); else { state.snooze = 0; state.snoozeSc = 0; startSceneDraft(false); } });
@@ -2786,7 +2787,7 @@ function tabSum(c){
   const bar = mk('div','nbar'); const fill = mk('i'); fill.style.width = pct + '%'; if(used > cfg.cap) fill.className = 'over'; bar.appendChild(fill); m.append(mh, bar); c.appendChild(m);
   const sceneN = notes.filter(n => n.kind !== 'master' && n.on).length;
   if(used > cfg.cap * 0.7) c.appendChild(mk('div','nwarn', used > cfg.cap ? 'โน๊ตที่เปิดอยู่เกินเพดานแล้ว ควรกด “สรุปรวมใหญ่” หรือปิดโน๊ตที่ไม่จำเป็น' : 'โน๊ตเริ่มเยอะ แนะนำให้กด “สรุปรวมใหญ่” เพื่อลดความจำที่ส่งให้บอท'));
-  const sc = calcScenes(); const ci = mk('p','note', 'วันที่จบแล้วและยังไม่สรุป: ' + sc.scenes.length + ' วัน (ครบวันจะเด้งให้ยืนยัน)'); c.appendChild(ci);
+  const sc = calcScenes(); const ci = mk('p','note', 'ก้อนที่ครบแล้วและยังไม่สรุป: ' + sc.scenes.length + ' ก้อน (ครบ ' + sumEvery() + ' ข้อความจะเด้งให้ยืนยัน)'); c.appendChild(ci);
   const r1 = mk('div','srow');
   const bEnd = mk('button','gbtn','จบวันตอนนี้'); bEnd.type = 'button';
   const bNow = mk('button','gbtn','สรุปตอนนี้'); bNow.type = 'button';
@@ -2802,10 +2803,12 @@ function tabSum(c){
   const cf = mk('div','srow ncfg');
   const l1 = mk('label', null, 'เพดานตัวอักษร '); const i1 = mk('input'); i1.type = 'number'; i1.min = 500; i1.max = 13000; i1.step = 500; i1.value = cfg.cap; i1.addEventListener('change', () => { cfg.cap = Math.max(500, Math.min(13000, parseInt(i1.value, 10) || 13000)); saveSoon(); drawTab(); }); l1.appendChild(i1);
   const l3 = mk('label', null, 'ส่งข้อความล่าสุด '); const i3 = mk('select'); [10,14,20,24,30].forEach(v => { const o = mk('option', null, v + ' ข้อความ'); o.value = v; if(v === (cfg.raw || 30)) o.selected = true; i3.appendChild(o); }); i3.addEventListener('change', () => { cfg.raw = parseInt(i3.value, 10) || 30; saveSoon(); }); l3.appendChild(i3);
-  cf.append(l1, l3); c.appendChild(cf);
+  const l0 = mk('label', null, 'สรุปทุก '); const i0 = mk('select'); [10,14,20,24,30].forEach(v => { const o = mk('option', null, v + ' ข้อความ'); o.value = v; if(v === sumEvery()) o.selected = true; i0.appendChild(o); }); i0.addEventListener('change', () => { cfg.every = parseInt(i0.value, 10) || 20; saveSoon(); drawTab(); updateRel(); }); l0.appendChild(i0);
+  cf.append(l0, l1, l3); c.appendChild(cf);
+  if(sumEvery() > (cfg.raw || 30)) c.appendChild(mk('p','note','ตอนนี้ “ส่งข้อความล่าสุด” น้อยกว่า “สรุปทุก” ข้อความที่ยังไม่สรุปบางส่วนจะไปไม่ถึงบอท ควรตั้งส่งข้อความล่าสุดให้ไม่ต่ำกว่าค่าสรุปทุก'));
   c.appendChild(mk('p','note','ส่งข้อความล่าสุดน้อยลงช่วยประหยัดโทเคน แต่ถ้าฉากที่ยังไม่สรุปยาวเกินจำนวนนี้ ข้อความเก่าสุดจะไม่ถูกส่งให้บอท ควรสรุปฉากให้ทันก่อน'));
   c.appendChild(mk('div','sect','โน๊ตทั้งหมด ' + notes.length));
-  if(!notes.length) c.appendChild(mk('p','note','ยังไม่มีโน๊ต เล่นต่อจนครบวัน หรือกด “สรุปตอนนี้”'));
+  if(!notes.length) c.appendChild(mk('p','note','ยังไม่มีโน๊ต เล่นต่อจนครบจำนวนข้อความที่ตั้งไว้ หรือกด “สรุปตอนนี้”'));
   const sel = new Set();
   const act = mk('div','nact'); const bCp = mk('button','gbtn'); const bMg = mk('button','gbtn'); const bDl = mk('button','dbtn'); [bCp, bMg, bDl].forEach(b => b.type = 'button');
   const upd = () => { bCp.textContent = 'คัดลอก (' + sel.size + ')'; bMg.textContent = 'รวมโน๊ต (' + sel.size + ')'; bDl.textContent = 'ลบโน๊ต (' + sel.size + ')'; bCp.disabled = !sel.size; bMg.disabled = sel.size < 2; bDl.disabled = !sel.size; }; upd();
