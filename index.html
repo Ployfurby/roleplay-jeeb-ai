@@ -1211,8 +1211,8 @@ function updateRel(){
 const TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 function dayOf(text){
   const first = String(text || '').replace(/^\s+/, '').split('\n')[0]; if(!first.includes('|')) return null;
-  const m = first.match(/(\d{1,2})\s*(ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)\s*(\d{3,4})/); if(!m) return null;
-  const d = new Date(Date.UTC(2000, TH_M.indexOf(m[2]), +m[1])); d.setUTCFullYear(+m[3]); return Math.floor(d.getTime() / 86400000);
+  const m = first.match(/(\d{1,2})\s*(ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)(?:\s*(\d{3,4}))?/); if(!m) return null;
+  const d = new Date(Date.UTC(2000, TH_M.indexOf(m[2]), +m[1])); d.setUTCFullYear(m[3] ? +m[3] : 2000); return Math.floor(d.getTime() / 86400000);
 }
 function curDay(){ for(let i = state.msgs.length - 1; i >= 0; i--){ const m = state.msgs[i]; if(m.role === 'assistant'){ const d = dayOf(textOf(m)); if(d != null) return d; } } return null; }
 function msClean(v, n){ return String(v == null ? '' : v).replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n).trim(); }
@@ -2022,7 +2022,7 @@ async function genScene(a, b, signal){
   return addSuf(toPh(t, s), sceneSuf(a, b));
 }
 function toPh(t, s){ let r = String(t); [[s.charName, '{{char}}'], [s.userName, '{{user}}']].filter(x => x[0] && String(x[0]).trim().length > 1).sort((x, y) => String(y[0]).length - String(x[0]).length).forEach(x => { r = r.split(String(x[0]).trim()).join(x[1]); }); return r; }
-function fmtDay(d, y){ const t = new Date(d * 86400000); return t.getUTCDate() + ' ' + TH_M[t.getUTCMonth()] + (y ? ' ' + t.getUTCFullYear() : ''); }
+function fmtDay(d, y){ const t = new Date(d * 86400000); return t.getUTCDate() + ' ' + TH_M[t.getUTCMonth()] + (y && t.getUTCFullYear() !== 2000 ? ' ' + t.getUTCFullYear() : ''); }
 function noteDays(n){
   if(!n || !n.ids) return ''; const a = state.msgs.findIndex(m => m.id === n.ids[0]), b = state.msgs.findIndex(m => m.id === n.ids[1]); if(a < 0 || b < a) return n.dl || '';
   let d0 = null, d1 = null; for(let i = a; i <= b; i++){ const m = state.msgs[i]; if(m.role !== 'assistant') continue; const d = dayOf(textOf(m)); if(d == null) continue; if(d0 == null) d0 = d; d1 = d; }
@@ -2043,7 +2043,7 @@ function dayStat(r){
 let dayIx = -1;
 function openDay(){
   if(noteBusy || busy) return; const L = dayList();
-  if(!L.length){ noteToast('ยังไม่มีวันที่จบให้เลือก (ต้องมีข้อความที่ขึ้นวันใหม่แล้วอย่างน้อย 1 วัน)'); return; }
+  if(!L.length){ confirmBox('ยังไม่มีวันที่จบให้เลือก ปุ่มนี้สรุปได้เฉพาะวันที่เรื่องข้ามไปวันถัดไปแล้ว ถ้าจะสรุปวันที่กำลังเล่นอยู่ ให้ใช้ปุ่มสรุปตอนนี้'); return; }
   dayIx = L.findIndex(r => dayStat(r) === 'ยังไม่มีสรุป'); if(dayIx < 0) dayIx = L.length - 1; drawDay(); $('veilDay').classList.add('on'); $('dyGo').focus();
 }
 function drawDay(){
