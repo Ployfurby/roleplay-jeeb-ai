@@ -1014,7 +1014,7 @@ function sub(t, s){ const cn = String(s.charName || '').trim() || 'ตัวล�
 
 /* ---------- state ---------- */
 function defSettings(){
-  return { ...DEF, msIntro:true, msAuto:true, evOn:false, evLazy:true, gmMode:false, descExt:false, romStart:'เฉยๆ', cloStart:'คนรู้จัก', pastRel:'', traits:{social:'Introvert',empathy:'ไม่แคร์เย็นชา',open:'กลางๆ',loyal:'รักเดียวใจเดียว'}, relOn:true, emoOn:true, readMode:false, unwanted:'', langGuard:false, bg:{ kind:'gingham', dim:35, blur:0 } };
+  return { ...DEF, startPlace:'', startDate:'', startTime:'', msIntro:true, msAuto:true, evOn:false, evLazy:true, gmMode:false, descExt:false, romStart:'เฉยๆ', cloStart:'คนรู้จัก', pastRel:'', traits:{social:'Introvert',empathy:'ไม่แคร์เย็นชา',open:'กลางๆ',loyal:'รักเดียวใจเดียว'}, relOn:true, emoOn:true, readMode:false, unwanted:'', langGuard:false, bg:{ kind:'gingham', dim:35, blur:0 } };
 }
 function defAssets(){ return { profiles:[], mainId:null, emotions: EMO_DEF.map(([e,n]) => ({ id:uid(), emoji:e, name:n, imgId:null })), greetingImg:null, bgImg:null }; }
 function freshState(){ const s = defSettings(); return { v:2, createdAt:Date.now(), days:[], support:[], summary:{ text:'', upto:0 }, notes:[], noteCfg:{ cap:13000, scenes:1, raw:30, every:20 }, coveredId:'', draft:null, snooze:0, snoozeSc:0, settings:s, assets:defAssets(), msgs:[ { role:'assistant', alts:[ sub(s.opening, s) ], idx:0 } ] }; }
@@ -1485,16 +1485,33 @@ function emoItem(name){
 /* ---------- rich text ---------- */
 const SUP_COLS = ['#C98F76','#7FAAD0','#A9BFA0','#E58BA0','#E0B25C','#A58CC4'];
 function supColor(n){ let h = 0; for(const ch of String(n)) h = (h * 31 + ch.codePointAt(0)) >>> 0; return SUP_COLS[h % SUP_COLS.length]; }
+function hdrParse(text){
+  const t = String(text || '').replace(/^\s+/, ''), lines = t.split('\n');
+  const hdrOf = (ln) => { const c = String(ln || '').replace(/^[\s*_#>`]+|[\s*_`]+$/g, ''); const pipes = (c.match(/\|/g) || []).length; if(!pipes || c.length > 200 || /[“"”]/.test(c)) return null; if(/^\s*[*_]/.test(ln) && pipes < 2) return null; return c; };
+  const h0 = lines.length ? hdrOf(lines[0]) : null; if(!h0) return null;
+  let used = 1, txt = h0;
+  if(lines[1] !== undefined){ const h1 = hdrOf(lines[1]); if(h1 && (/📅|🕰|⏰|\d{1,2}[:.]\d{2}/.test(h1)) && !/📅|🕰|⏰|\d{1,2}[:.]\d{2}/.test(h0)){ txt = h0 + ' | ' + h1; used = 2; } }
+  return { txt, used };
+}
+function hdrKey(raw){ const t = String(raw || '').match(/(\d{1,2})[:.](\d{2})/), d = String(raw || '').match(/(\d{1,2})\s*([^\s\d|:\-]{1,12})\s*(\d{3,4})/); return { min: t ? (+t[1]) * 60 + (+t[2]) : null, day: d ? +d[1] : null, mon: d ? d[2] : '', yr: d ? +d[3] : null }; }
+function sceneBack(prev, cur){ const a = hdrKey(prev), b = hdrKey(cur); if(a.yr !== null && b.yr !== null){ if(b.yr !== a.yr) return b.yr < a.yr; if(b.mon === a.mon && b.day !== null && a.day !== null && b.day !== a.day) return b.day < a.day; if(!(b.mon === a.mon && b.day === a.day)) return false; } else if(a.day !== null || b.day !== null) return false; return a.min !== null && b.min !== null && b.min < a.min; }
+function sceneScan(end){ for(let i = Math.min(end, state.msgs.length) - 1; i >= 0; i--){ const m = state.msgs[i]; if(m.role === 'assistant'){ const h = hdrParse(m.alts && m.alts[m.idx]); if(h) return { raw:h.txt, i }; } } return null; }
+function sceneNow(upto){
+  const end = upto == null ? state.msgs.length : upto, f = sceneScan(end), ov = state.sceneOv;
+  if(ov && ov.raw && ov.at <= end && (!f || f.i < ov.at)) return ov.raw;
+  if(f) return f.raw;
+  const s = state.settings; return [s.startPlace, s.startDate, s.startTime].map(x => String(x || '').trim()).filter(Boolean).join(' | ');
+}
+function sceneCheck(msg, clean){
+  try{ const i = state.msgs.indexOf(msg); if(i < 0) return; const h = hdrParse(clean); if(!h) return; const prev = sceneNow(i); if(prev && sceneBack(prev, h.txt)) flash('เวลาหรือวันที่ในฉากย้อนกลับจากเดิม (' + prev.slice(0, 60) + ') ถ้าไม่ใช่ตั้งใจ กดสร้างข้อความใหม่ได้'); }catch(e){}
+}
 function renderRich(box, text, stk){
   box.textContent = '';
   let t = text.replace(/^\s+/, ''), base = text.length - t.length;
   const lines = t.split('\n');
-  const hdrOf = (ln) => { const c = String(ln || '').replace(/^[\s*_#>`]+|[\s*_`]+$/g, ''); const pipes = (c.match(/\|/g) || []).length; if(!pipes || c.length > 200 || /[“"”]/.test(c)) return null; if(/^\s*[*_]/.test(ln) && pipes < 2) return null; return c; };
-  let h0 = lines.length ? hdrOf(lines[0]) : null;
-  if(h0){
-    let used = 1, txt = h0;
-    if(lines[1] !== undefined){ const h1 = hdrOf(lines[1]); if(h1 && (/📅|🕰|⏰|\d{1,2}[:.]\d{2}/.test(h1)) && !/📅|🕰|⏰|\d{1,2}[:.]\d{2}/.test(h0)){ txt = h0 + ' | ' + h1; used = 2; } }
-    const sc = document.createElement('div'); sc.className = 'scene'; sc.textContent = txt; box.appendChild(sc);
+  const hp = hdrParse(t);
+  if(hp){
+    const used = hp.used, sc = document.createElement('div'); sc.className = 'scene'; sc.textContent = hp.txt; box.appendChild(sc);
     const rest = lines.slice(used).join('\n'); t = rest.replace(/^\s+/, ''); base += lines.slice(0, used).join('\n').length + 1 + (rest.length - t.length);
   }
   let thought = '';
@@ -1798,6 +1815,8 @@ function buildInput(upto, bare){
     const n = relNow();
     rem += ' ป้ายคะแนน (บังคับทุกข้อความ): ขึ้นต้นข้อความด้วยป้ายบรรทัดแรกสุดเสมอ รูปแบบ [ค่า: โรแมนติก +3 สนิท +5] หรือ [ค่า: โรแมนติก -4 สนิท -7] ใส่เครื่องหมาย + หรือ - ทุกครั้ง ห้ามเป็น 0 ทั้งสองค่า ถ้าไม่มีอะไรเกิดขึ้นให้ +1 ปกติบวก 1-40 ติดลบ 1-8 กรณีหนักมาก (ทำร้ายใจรุนแรง ทรยศ โกหก ผิดสัญญา) ติดลบได้ไม่เกิน 15 ให้ติดลบจริงเมื่อ {{char}} เจ็บใจหรือไม่ไว้ใจ ขยับช้าตามจังหวะความรักในการ์ด บวกมากเมื่อผู้เล่นทำให้ใจสั่นหรือไว้ใจ ค่าปัจจุบัน โรแมนติก ' + n.r + ' (' + lvl(ROM, n.r) + ') สนิท ' + n.c + ' (' + lvl(CLO, n.c) + ') ให้พฤติกรรมของ {{char}} สอดคล้องกับระดับนี้ ระดับนี้ไม่ใช่สถานะ ห้ามเล่นเป็นแฟนหรือสามีภรรยา เว้นแต่เรื่องพาไปถึงเอง (ระบบซ่อนป้าย ห้ามพูดถึง)';
   }
+  { const sn = sceneNow(upto); if(sn) rem += ' ฉากปัจจุบัน (บังคับ): ' + sn + ' ต่อจากฉากนี้ เวลาเดินหน้าอย่างเดียว ห้ามถอยหลัง ห้ามย้ายสถานที่หรือข้ามวันโดยไม่มีเหตุในเรื่อง ทุกข้อความต้องมีบรรทัดหัวฉาก (สถานที่ วันที่ เวลา) รูปแบบเดียวกับข้างต้น วางใต้ป้ายคะแนน ถ้าสถานที่หรือเวลาเปลี่ยน ให้เขียนหัวฉากใหม่ตามจริง';
+  }
   { const stt = stNorm(state.status), lad = stt.ladder.join(' ');
     rem += ' สถานะปัจจุบันของเรื่อง (ใช้ประกอบการแสดงออก ไม่ต้องพูดถึงตรงๆ): สภาพของ {{char}} = ' + stt.char + ' ความสัมพันธ์ = ' + stt.rel + '.';
     rem += ' ป้ายสถานะ (บังคับ): ถ้าสภาพของ {{char}} หรือความสัมพันธ์เปลี่ยนชัดเจน ปิดท้ายด้วย [สถานะ: สภาพ=คำสั้นๆ | ความสัมพันธ์=คำสั้นๆ] เฉพาะส่วนที่เปลี่ยน ไม่เกิน ' + ST_MAX + ' ตัวอักษร ความสัมพันธ์เปลี่ยนได้ทีละขั้น ลำดับขั้น: ' + lad + ' ห้ามเสนอสถานะของ {{user}} ถ้าไม่เปลี่ยนไม่ต้องใส่';
@@ -1985,6 +2004,11 @@ async function condenseDeals(lines, signal){
   const res = await sample(ask, { signal, cache:false }); const t = ((res && res.text) || '').trim().replace(/```[a-z]*\n?|```/g, '').trim(); if(!t) throw { message:'ไม่ได้ข้อความกลับมา' };
   return t.slice(0, 600);
 }
+function sceneSuf(a, b){ const f = sceneScanRange(a, b); return f ? ' ฉากตอนจบ: ' + f : ''; }
+function sceneScanRange(a, b){ for(let i = Math.min(b, state.msgs.length) - 1; i >= a; i--){ const m = state.msgs[i]; if(m.role === 'assistant'){ const h = hdrParse(m.alts && m.alts[m.idx]); if(h) return h.txt; } } return ''; }
+function sufStrip(t){ return String(t || '').replace(/[\s;]*ฉากตอนจบ:[^\n]*$/, '').trim(); }
+function sufOf(t){ const m = String(t || '').match(/ฉากตอนจบ:[^\n]*$/); return m ? ' ' + m[0] : ''; }
+function addSuf(t, suf){ const body = sufStrip(t); if(!suf) return body.slice(0, 1200); return (body.slice(0, Math.max(200, 1200 - suf.length - 2)) + ';' + suf).slice(0, 1200); }
 async function genScene(a, b, signal){
   const sample = await getSample(); if(!sample) throw { code:'unavailable', message:'หน้านี้ยังเรียก Claude ไม่ได้' };
   const s = state.settings; const parts = []; let tot = 0;
@@ -1995,7 +2019,7 @@ async function genScene(a, b, signal){
   const lim = sumLimit(b - a);
   const ask = 'สรุปเรื่องโรลเพลต่อไปนี้เป็นภาษาไทย ไม่เกิน ' + lim + ' ตัวอักษร เป็นย่อหน้าเดียว เล่าเหตุการณ์ตามลำดับพร้อมรายละเอียดเฉพาะที่เกิดขึ้นจริง คั่นแต่ละเหตุการณ์ด้วย ; ใช้ {{char}} แทนชื่อ ' + s.charName + ' และ {{user}} แทนชื่อ ' + s.userName + ' ทุกครั้ง ห้ามเขียนชื่อสองคนนี้ ตัวละครอื่นใช้ชื่อตามปกติ ห้ามแต่งเพิ่ม ห้ามใส่ความเห็น ฉากใกล้ชิดให้เขียนกว้างๆ ละมุน ตอบเฉพาะตัวสรุป\n\n=== ข้อความช่วงนี้ ===\n' + chunk;
   const res = await sample(ask, { signal, cache:false }); const t = ((res && res.text) || '').trim().replace(/```[a-z]*\n?|```/g, '').trim(); if(!t) throw { message:'ไม่ได้ข้อความกลับมา' };
-  return toPh(t, s).slice(0, 1200);
+  return addSuf(toPh(t, s), sceneSuf(a, b));
 }
 function toPh(t, s){ let r = String(t); [[s.charName, '{{char}}'], [s.userName, '{{user}}']].filter(x => x[0] && String(x[0]).trim().length > 1).sort((x, y) => String(y[0]).length - String(x[0]).length).forEach(x => { r = r.split(String(x[0]).trim()).join(x[1]); }); return r; }
 function fmtDay(d, y){ const t = new Date(d * 86400000); return t.getUTCDate() + ' ' + TH_M[t.getUTCMonth()] + (y ? ' ' + t.getUTCFullYear() : ''); }
@@ -2076,7 +2100,8 @@ async function genMaster(srcs, signal){
   const lines = srcs.map((n, k) => (k + 1) + '. ' + (n.pin ? '[ปักหมุด ต้องคงข้อความหลักนี้ไว้คำต่อคำ] ' : '') + (n.meta ? n.meta + ' ' : '') + n.text).join('\n');
   const ask = 'รวมบันทึกเรื่องโรลเพลต่อไปนี้ (เรียงตามเวลา) เป็นเรื่องย่อเดียวภาษาไทย ไม่เกิน 1200 ตัวอักษร รวมเหตุการณ์ที่ซ้ำกันเข้าด้วยกัน ใช้ {{char}} แทนชื่อ ' + s.charName + ' และ {{user}} แทนชื่อ ' + s.userName + ' ทุกครั้ง ห้ามเขียนชื่อสองคนนี้ ตัวละครอื่นใช้ชื่อตามปกติ ห้ามตีความหรือแต่งเพิ่ม ห้ามตัดสิ่งที่ปักหมุดไว้ ฉากใกล้ชิดให้เขียนกว้างๆ ละมุน ตอบเฉพาะข้อความสรุป\n\n=== บันทึกที่ต้องรวม ===\n' + lines;
   const res = await sample(ask, { signal, cache:false }); const t = ((res && res.text) || '').trim().replace(/```[a-z]*\n?|```/g, '').trim(); if(!t) throw { message:'ไม่ได้ข้อความกลับมา' };
-  return toPh(t, s).slice(0, 1200);
+  let suf = ''; for(let k = srcs.length - 1; k >= 0 && !suf; k--) suf = sufOf(srcs[k].text);
+  return addSuf(toPh(t, s), suf);
 }
 function startMaster(){
   if(noteBusy || busy) return;
@@ -2167,7 +2192,7 @@ async function run(msg){
       }
     });
     const raw = (res && res.text) ? res.text : (msg.alts[msg.idx] || '');
-    const p = parseMeta(raw); msg.alts[msg.idx] = p.clean; setMeta(msg, p);
+    const p = parseMeta(raw); msg.alts[msg.idx] = p.clean; setMeta(msg, p); sceneCheck(msg, p.clean);
     if(res && res.truncated) lastError = 'คำตอบถูกตัดเพราะยาวเกินกำหนด กดรีเจนเพื่อลองใหม่ได้';
   }catch(e){
     lastError = extractError(e);
@@ -2242,7 +2267,7 @@ btnSend.addEventListener('click', send);
 input.addEventListener('keydown', (e) => { if((e.ctrlKey||e.metaKey) && e.key==='Enter'){ e.preventDefault(); send(); } });
 function blankState(){
   const f = freshState();
-  f.settings = { ...f.settings, charName:'ตัวละครใหม่', userName:'ฉัน', tagline:'', prompt:'', persona:'', history:'', sceneTitle:'', playerScene:'', situationTitle:'', situation:'', opening:'*{{char}} มองมาที่ {{user}} แล้วรอให้อีกฝ่ายเริ่มพูด*' };
+  f.settings = { ...f.settings, charName:'ตัวละครใหม่', userName:'ฉัน', tagline:'', prompt:'', persona:'', history:'', sceneTitle:'', playerScene:'', situationTitle:'', situation:'', startPlace:'', startDate:'', startTime:'', opening:'*{{char}} มองมาที่ {{user}} แล้วรอให้อีกฝ่ายเริ่มพูด*' };
   f.msgs = [ { role:'assistant', alts:[ sub(f.settings.opening, f.settings) ], idx:0, meta:[] } ];
   return f;
 }
@@ -2766,6 +2791,9 @@ function tabScene(c){
   const sc = mk('div','card'); sc.appendChild(mk('h3', null, 'สถานการณ์'));
   fieldText(sc, { label:'ชื่อสถานการณ์', key:'situationTitle', max:60, single:true, ph:'ชื่อเหตุการณ์ เช่น คืนก่อนออกสำรวจ', hint:'ชื่อสั้นๆ ของสถานการณ์ที่เรื่องเริ่ม' });
   fieldText(sc, { label:'รายละเอียดสถานการณ์', key:'situation', max:1500, rows:6, ph:'ที่ไหน เมื่อไหร่ เกิดอะไรขึ้นตอนนี้ ใครอยู่ในฉากบ้าง', hint:'ใส่: สิ่งที่เกิดขึ้นตอนเริ่มเรื่อง ไม่ใส่: นิสัยของ {{char}} หรือ {{user}}' });
+  fieldText(sc, { label:'สถานที่เริ่มต้น', key:'startPlace', max:80, single:true, ph:'เช่น ห้องทำงานของรีไวล์ ป้อมกองสำรวจ', hint:'ใช้เป็นฉากปัจจุบันตอนเริ่มเรื่อง ถ้าว่าง แอปอ่านจากหัวฉากของบทเปิดแทน' });
+  fieldText(sc, { label:'วันที่เริ่มต้น', key:'startDate', max:40, single:true, ph:'เช่น 📅 3 มี.ค. 855', hint:'เขียนรูปแบบเดียวกับที่ต้องการให้บอทใช้ในหัวฉาก' });
+  fieldText(sc, { label:'เวลาเริ่มต้น', key:'startTime', max:30, single:true, ph:'เช่น 🕰️ 09:00' });
   c.appendChild(sc);
   const gi = mk('div','card'); gi.appendChild(mk('h3', null, 'รูปภาพทักทาย'));
   const gw = mk('div'); gi.appendChild(gw);
@@ -2839,6 +2867,10 @@ function tabRel(c){
 function tabSum(c){
   const cfg = state.noteCfg, notes = state.notes;
   c.appendChild(mk('p','note','โน๊ตเรื่องช่วยให้บอทจำเรื่องที่ผ่านมาโดยไม่ต้องส่งแชทเก่าทั้งหมด ทุกครั้งที่ครบวัน แอปจะร่างสรุปให้คุณยืนยัน บอทใช้เฉพาะโน๊ตที่ยืนยันและเปิดใช้งานเท่านั้น'));
+  { const sn = sceneNow(); const sb = mk('div','srow'); sb.style.alignItems = 'center'; const sl = mk('span', null, 'ฉากปัจจุบัน: ' + (sn || 'ยังไม่มี')); sl.style.flex = '1'; sl.style.fontSize = '14px';
+    const be = mk('button','gbtn','แก้ฉาก'); be.type = 'button';
+    be.addEventListener('click', () => openNote({ mode:'edit', title:'แก้ฉากปัจจุบัน', sub:'เขียนสถานที่ | วันที่ | เวลา ตามรูปแบบหัวฉาก บอทจะยึดค่านี้จนกว่าจะมีหัวฉากใหม่ในข้อความถัดไป ลบให้ว่างเพื่อกลับไปใช้ค่าจากข้อความ', text: sn, max:200, confirmLabel:'บันทึก', onConfirm:(t) => { const v = String(t || '').trim(); state.sceneOv = v ? { raw:v, at:state.msgs.length } : null; save(); drawTab(); } }));
+    sb.append(sl, be); c.appendChild(sb); }
   const used = notesLen(), pct = Math.min(100, Math.round(used / cfg.cap * 100));
   const m = mk('div','nmeter'); const mh = mk('div','nmh'); mh.append(mk('b', null, 'โน๊ตที่ใช้งาน'), mk('span', used > cfg.cap ? 'over' : '', used.toLocaleString('en-US') + '/' + cfg.cap.toLocaleString('en-US') + ' ตัวอักษร'));
   const bar = mk('div','nbar'); const fill = mk('i'); fill.style.width = pct + '%'; if(used > cfg.cap) fill.className = 'over'; bar.appendChild(fill); m.append(mh, bar); c.appendChild(m);
@@ -3374,7 +3406,7 @@ document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && document.
 <script type="text/plain" id="m2">
 (function(){
 const CKEY = 'rp-cards';
-const KEYS = ['charName','userName','tagline','prompt','persona','rules','history','opening','sceneTitle','playerScene','situationTitle','situation'];
+const KEYS = ['charName','userName','tagline','prompt','persona','rules','history','opening','sceneTitle','playerScene','situationTitle','situation','startPlace','startDate','startTime'];
 let cards = []; try{ const a = JSON.parse(CS.get(CKEY)); if(Array.isArray(a)) cards = a.filter(x => x && x.id && x.s); }catch(e){}
 function saveCards(){ try{ CS.set(CKEY, JSON.stringify(cards)); return true; }catch(e){ flash('พื้นที่เก็บข้อมูลเต็ม บันทึกการ์ดไม่ได้'); return false; } }
 function pick(o){ const r = {}; KEYS.forEach(k => { if(o && o[k] != null) r[k] = String(o[k]); }); return r; }
