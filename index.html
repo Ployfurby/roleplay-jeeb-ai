@@ -2017,7 +2017,7 @@ async function genScene(a, b, signal){
   if(cut) parts.splice(Math.floor(parts.length / 2), 0, '(ข้ามบางข้อความช่วงกลาง)\n\n');
   const chunk = parts.join('');
   const lim = sumLimit(b - a);
-  const ask = 'สรุปเรื่องโรลเพลต่อไปนี้เป็นภาษาไทย ไม่เกิน ' + lim + ' ตัวอักษร เป็นย่อหน้าเดียว เล่าเหตุการณ์ตามลำดับพร้อมรายละเอียดเฉพาะที่เกิดขึ้นจริง คั่นแต่ละเหตุการณ์ด้วย ; ใช้ {{char}} แทนชื่อ ' + s.charName + ' และ {{user}} แทนชื่อ ' + s.userName + ' ทุกครั้ง ห้ามเขียนชื่อสองคนนี้ ตัวละครอื่นใช้ชื่อตามปกติ ห้ามแต่งเพิ่ม ห้ามใส่ความเห็น ฉากใกล้ชิดให้เขียนกว้างๆ ละมุน ตอบเฉพาะตัวสรุป\n\n=== ข้อความช่วงนี้ ===\n' + chunk;
+  const ask = 'สรุปเรื่องโรลเพลต่อไปนี้เป็นภาษาไทย ไม่เกิน ' + lim + ' ตัวอักษร เป็นย่อหน้าเดียว เล่าเหตุการณ์ตามลำดับพร้อมรายละเอียดเฉพาะที่เกิดขึ้นจริง คั่นแต่ละเหตุการณ์ด้วย ; ใช้ {{char}} แทนชื่อ ' + s.charName + ' และ {{user}} แทนชื่อ ' + s.userName + ' ทุกครั้ง ห้ามเขียนชื่อสองคนนี้ ตัวละครอื่นใช้ชื่อตามปกติ ต้องเก็บ: ครั้งแรกที่เกิดขึ้น ของที่ให้กันและปฏิกิริยา ความชอบที่เพิ่งรู้ ท่าทีหรือความสัมพันธ์ที่เปลี่ยน คำสัญญาหรือข้อตกลง แม้เป็นเรื่องเล็ก ห้ามแต่งเพิ่ม ห้ามใส่ความเห็น ฉากใกล้ชิดให้เขียนกว้างๆ ละมุน ตอบเฉพาะตัวสรุป\n\n=== ข้อความช่วงนี้ ===\n' + chunk;
   const res = await sample(ask, { signal, cache:false }); const t = ((res && res.text) || '').trim().replace(/```[a-z]*\n?|```/g, '').trim(); if(!t) throw { message:'ไม่ได้ข้อความกลับมา' };
   return addSuf(toPh(t, s), sceneSuf(a, b));
 }
@@ -2057,7 +2057,7 @@ function startDayRedo(r){
   const hit = (n) => { const g = noteRange(n); return g && g[1] >= a && g[0] <= r.b; }, inside = (n) => { const g = noteRange(n); return g && g[0] >= a && g[1] <= r.b; };
   const wide = state.notes.some(n => n.on && !n.mergedInto && hit(n) && !inside(n)), hasMaster = state.notes.some(n => n.mergedInto && hit(n));
   const sub0 = 'ตรวจสอบและแก้ไขได้ก่อนยืนยัน โน๊ตเดิมของวันนี้จะถูกปิดใช้งาน (ไม่ลบ)' + (hasMaster ? ' และสรุปรวมใหญ่ที่มีวันนี้อยู่จะถูกยกเลิก (โน๊ตเดิมที่ถูกรวมกลับมา)' : '') + (wide ? ' มีโน๊ตรวมหลายวันที่ทับวันนี้ ปิดเองได้ที่แท็บโน๊ต' : '');
-  openNote({ mode:'redo', title:'สรุป ' + lb, sub:sub0, facts, text:'', max:1200, confirmLabel: last ? 'ยืนยัน' : 'ยืนยัน แล้วไปวันถัดไป', laterLabel:'ข้ามวันนี้', scan:() => scanDeals(a, b), gen:() => genScene(a, b, noteCtrl && noteCtrl.signal),
+  openNote({ mode:'redo', title:'สรุป ' + lb, sub:sub0, facts, text:'', max:1200, confirmLabel: last ? 'ยืนยัน' : 'ยืนยัน แล้วไปวันถัดไป', laterLabel:'ข้ามวันนี้', gen:() => genScene(a, b, noteCtrl && noteCtrl.signal),
     onSkip:() => { dayIx++; drawDay(); },
     onConfirm:(t) => {
       const fp = rangeFp(a, b), nn = { id:uid(), kind:'scene', text:t, meta:facts, on:true, pin:false, at:Date.now(), ids:sig, fp };
@@ -2080,7 +2080,7 @@ function startSceneDraft(manual){
   } else b = sc.scenes[0].e;
   if(b <= a) return; const sig = noteSig(a, b), facts = sceneFacts(a, b);
   const d = state.draft; const reuse = d && d.ids && d.ids[0] === sig[0] && d.ids[1] === sig[1] && d.text;
-  const open = (text) => openNote({ mode:'scene', title:'สรุปช่วงที่ผ่านมา', sub:'ตรวจสอบว่าสรุปถูกต้อง แก้ไขได้ก่อนกดยืนยัน บอทจะใช้เฉพาะโน๊ตที่ยืนยันแล้ว', facts, text, max:1200, confirmLabel:'ยืนยันว่าถูกต้อง', scan:() => scanDeals(a, b), gen:() => genScene(a, b, noteCtrl && noteCtrl.signal),
+  const open = (text) => openNote({ mode:'scene', title:'สรุปช่วงที่ผ่านมา', sub:'ตรวจสอบว่าสรุปถูกต้อง แก้ไขได้ก่อนกดยืนยัน บอทจะใช้เฉพาะโน๊ตที่ยืนยันแล้ว', facts, text, max:1200, confirmLabel:'ยืนยันว่าถูกต้อง', gen:() => genScene(a, b, noteCtrl && noteCtrl.signal),
     onConfirm:(t) => {
       const fp = rangeFp(a, b); state.notes.push({ id:uid(), kind:'scene', text:t, meta:facts, on:true, pin:false, at:Date.now(), ids:sig, fp });
       state.coveredId = sig[1]; state.draft = null; state.snooze = 0; state.snoozeSc = 0; save(); updateRel(); if($('bs').classList.contains('on')) drawTab();
