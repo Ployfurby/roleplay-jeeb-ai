@@ -2664,6 +2664,12 @@ function sceneBlock(){
   return '\n=== ฉากปัจจุบัน ===\n' + (sn ? sub(sn, state.settings) : 'ยังไม่ระบุฉาก ให้ยึดตามข้อความล่าสุด อย่าแต่งสถานที่หรือเวลาใหม่') + '\n';
 }
 const SCENE_RULE = '- บทต้องเกิดในสถานที่ วันที่ และเวลาตาม "ฉากปัจจุบัน" ถ้าจะย้ายที่หรือข้ามเวลา ให้เขียนเป็นการกระทำในบท ห้ามเขียนเหมือนที่หรือเวลาเปลี่ยนไปแล้ว\n';
+const HDR_RULE = '- บรรทัดแรกของบทต้องเป็นหัวฉาก (สถานที่ | วันที่ | เวลา) รูปแบบเดียวกับหัวฉากในข้อความของ "ฉากปัจจุบัน" หรือข้อความล่าสุด แล้วเว้นบรรทัดก่อนเริ่มบท ถ้ายังไม่ระบุฉากและเดาจากเรื่องไม่ได้ ไม่ต้องใส่ ห้ามแต่งสถานที่หรือเวลาใหม่\n';
+function aiHead(t){
+  t = String(t || '').trim(); if(!t) return t;
+  try{ if(hdrParse(t)) return t; const sn = sceneNow(); if(sn) return sn + '\n\n' + t; }catch(e){}
+  return t;
+}
 function aiPrompt(guide, draft){
   const s = state.settings, S = (t) => sub(t, s), n = state.msgs.length;
   const recent = state.msgs.slice(Math.max(0, n - 8)).map(m => (m.role === 'user' ? s.userName : s.charName) + ': ' + (m.skip ? (m.intro ? '(รับภารกิจ “' + m.intro + '”)' : '(ข้ามไปต่อเรื่อง)') : textOf(m))).join('\n\n');
@@ -2673,7 +2679,7 @@ function aiPrompt(guide, draft){
     + 'ผู้เล่นรับบทเป็น ' + s.userName + ' และอีกฝ่ายคือ ' + s.charName + '\n\n'
     + 'กฎ:\n- เขียนเฉพาะการกระทำ คำพูด และความคิดของ ' + s.userName + ' เท่านั้น\n- ห้ามเขียนคำพูด การกระทำ ความรู้สึก หรือปฏิกิริยาของ ' + s.charName + ' และตัวละครอื่น ห้ามตัดสินว่าอีกฝ่ายตอบสนองอย่างไร\n'
     + '- การกระทำและบรรยายครอบด้วย *ดอกจัน* บทพูดครอบด้วย “ ” ไม่ต้องเขียนความคิดในใจ ถ้าจะแสดงความรู้สึกให้เขียนผ่านการกระทำหรือบทพูด\n- เขียนภาษาไทย ให้เข้ากับนิสัยและน้ำเสียงของ ' + s.userName + ' ตามเพอร์โซน่า และต่อเนื่องจากข้อความล่าสุด\n'
-    + SCENE_RULE + '- ความยาว: ' + len + '\n- ฉากใกล้ชิดให้ละมุนและไม่โจ่งแจ้ง\n- ตอบเป็นข้อความบทล้วนๆ ไม่มีคำอธิบาย ไม่มีชื่อผู้พูดนำหน้า\n\n'
+    + SCENE_RULE + HDR_RULE + '- ความยาว: ' + len + '\n- ฉากใกล้ชิดให้ละมุนและไม่โจ่งแจ้ง\n- ตอบเป็นข้อความบทล้วนๆ ไม่มีคำอธิบาย ไม่มีชื่อผู้พูดนำหน้า\n\n'
     + '=== เพอร์โซน่าของ ' + s.userName + ' ===\n' + S(s.persona) + '\n';
   if(s.situation.trim()) p += '\n=== สถานการณ์ ===\n' + S(s.situation) + '\n';
   if(sm) p += '\n=== บันทึกเรื่องที่ผ่านมา ===\n' + sm + '\n';
@@ -2699,7 +2705,7 @@ async function aiWrite(){
     const sample = await getSample(); if(!sample) throw { code:'unavailable', message:'หน้านี้ยังเรียก Claude ไม่ได้' };
     let acc = '';
     const res = await sample(aiPrompt(guide, draft), { signal:my.signal, cache:false, onText: ({ text }) => { acc = text; input.value = aiClean(text); } });
-    const t = aiClean((res && res.text) || acc); if(!t) throw { message:'ไม่ได้ข้อความกลับมา' };
+    const t = aiHead(aiClean((res && res.text) || acc)); if(!t) throw { message:'ไม่ได้ข้อความกลับมา' };
     input.value = t; st.textContent = ''; $('aiHelp').hidden = true; input.focus(); input.scrollTop = 0;
   }catch(e){
     if(e && e.name === 'AbortError'){ st.textContent = 'หยุดแล้ว'; }
@@ -3152,7 +3158,7 @@ function sugPrompt(){
     + 'ผู้เล่นรับบทเป็น ' + s.userName + ' และอีกฝ่ายคือ ' + s.charName + '\n\n'
     + 'กฎ:\n- เขียนเฉพาะการกระทำ คำพูด และความคิดของ ' + s.userName + ' เท่านั้น\n- ห้ามเขียนคำพูด การกระทำ ความรู้สึก หรือปฏิกิริยาของ ' + s.charName + ' และตัวละครอื่น\n'
     + '- การกระทำและบรรยายครอบด้วย *ดอกจัน* บทพูดครอบด้วย “ ” ไม่ต้องเขียนความคิดในใจ ถ้าจะแสดงความรู้สึกให้เขียนผ่านการกระทำหรือบทพูด\n- เขียนภาษาไทย ให้เข้ากับนิสัยของ ' + s.userName + ' ตามเพอร์โซน่า และต่อเนื่องจากข้อความล่าสุด\n'
-    + SCENE_RULE + '- แต่ละตัวเลือกยาว 2-4 ประโยค และต้องเป็นคนละทางกันจริงๆ ไม่ใช่ประโยคเดียวกันเปลี่ยนคำ\n- ฉากใกล้ชิดให้ละมุนและไม่โจ่งแจ้ง ไม่ลามก\n'
+    + SCENE_RULE + HDR_RULE + '- แต่ละตัวเลือกยาว 2-4 ประโยค และต้องเป็นคนละทางกันจริงๆ ไม่ใช่ประโยคเดียวกันเปลี่ยนคำ\n- ฉากใกล้ชิดให้ละมุนและไม่โจ่งแจ้ง ไม่ลามก\n'
     + '- ตอบเป็นตัวเลือกบทต่อไป 3 ตัวเลือก คั่นแต่ละตัวเลือกด้วยบรรทัดที่มีแต่ ===== ไม่มีหัวข้อ ไม่มีเลขนำหน้า ไม่มีคำอธิบาย ไม่มีชื่อผู้พูดนำหน้า\n\n'
     + '=== ทิศทางที่ผู้เล่นเลือก ===\nการดำเนินเรื่อง: ' + SUG_DIR_P[sugDir] + '\nอารมณ์ของ ' + s.userName + ' ในการตอบ: ' + mood[1] + ' (' + mood[2] + ')\n\n'
     + '=== เพอร์โซน่าของ ' + s.userName + ' ===\n' + S(s.persona) + '\n';
@@ -3163,7 +3169,7 @@ function sugPrompt(){
   return p + '\nเสนอตัวเลือกบทต่อไปของ ' + s.userName + ' ทั้ง 3 ตัวเลือกตอนนี้';
 }
 function sugParse(raw){
-  return String(raw || '').split(/\n\s*={3,}\s*(?:\n|$)/).map(x => aiClean(x.replace(/^\s*(?:ตัวเลือก\s*)?\d+\s*[.):：]\s*/, ''))).filter(Boolean).slice(0, 3);
+  return String(raw || '').split(/\n\s*={3,}\s*(?:\n|$)/).map(x => aiHead(aiClean(x.replace(/^\s*(?:ตัวเลือก\s*)?\d+\s*[.):：]\s*/, '')))).filter(Boolean).slice(0, 3);
 }
 function putSug(t){
   const cur = input.value.trim(); input.value = cur ? cur + '\n\n' + t : t;
